@@ -159,7 +159,7 @@
       <h3>Regular Hours vs. Holiday Hours</h3>
       <p>The <b>Store Hours</b> tab holds two independent profiles: <b>Regular Store Hours</b> and <b>Holiday Store Hours</b> — each its own open/close time for every day of the week, edited and confirmed separately (<b>Apply Store Hours</b> / <b>Apply Holiday Store Hours</b>).</p>
       <p>Every week on the Schedule tab has its own <b>Schedule Type</b> switch — <b>Regular</b> or <b>Holiday</b> — right next to its Total Hours Budget. Set it to Holiday and click <b>Apply Schedule Type</b>, and that whole week (all 7 days) uses the Holiday Store Hours instead of the Regular ones for everything Generate does: clipping availability, picking shift start times, and deciding who can close. Switch it back to Regular at any time the same way. This only changes which hours profile applies that week — every other rule (Min/Max Hrs, the Total Hours Budget, manager coverage, PT minimum shift length, etc.) still works exactly the same.</p>
-      <p class="small">New weeks default to Regular. Duplicating a week carries its Schedule Type over to the copy. Changing a week's Schedule Type doesn't retroactively touch its schedule — click <b>Generate Week</b> again afterward so it actually reflects the new hours.</p>
+      <p class="small">Clicking <b>+ Add Week</b> now asks you to pick Regular or Holiday right away, so a new week starts out on the right profile. Duplicating a week carries its Schedule Type over to the copy, and either way you can still change a week's type later from the Schedule tab. Changing a week's Schedule Type doesn't retroactively touch its schedule — click <b>Generate Week</b> again afterward so it actually reflects the new hours.</p>
       <h3>Two more scheduling rules, always on</h3>
       <ul>
         <li><b>Employees with an Hours/Day value work exactly that many hours on every day they're scheduled.</b> Set it per person in the Staff Roster — e.g. 8 for a full-timer, 4 for someone who always works a short shift. Leave it blank for anyone whose shift length should flex to fill their target instead (the old behavior). A day is only ever shortened below that value if the real window that day is smaller (e.g. Sunday's shorter store hours) or the shared Total Hours Budget runs out — it's never stretched longer. If someone's Hours/Day × available days would push them over their own Weekly Target/Max Hrs, Generate schedules them <i>fewer days</i> at the full Hours/Day amount rather than shortening their shifts. Anyone whose availability already limits them to 5 or fewer days just works all of those at their Hours/Day rate (this is how Mohamad and the managers get their pattern — see below). Anyone fully available gets 2 days off chosen for them: managers rotate their 2 days off week to week (see Manager coverage below), and everyone else with an Hours/Day value defaults to Saturday+Sunday off — currently that's just Tatiana, giving her Monday–Friday, 8:00 AM–5:00 PM every week.</li>
@@ -381,6 +381,24 @@
         <button class="btn-light" id="shiftCancelBtn">Cancel</button>
         <button class="btn-primary" id="shiftSaveBtn">Save</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- New week modal -->
+<div class="modal-backdrop" id="newWeekModalBackdrop">
+  <div class="modal" style="max-width:380px;">
+    <h3 style="margin-top:0;">New Week</h3>
+    <p class="small" style="margin-top:-4px;">Choose which Store Hours profile this new week should use. You can still change it later from the Schedule tab.</p>
+    <div class="field"><label>Schedule Type</label>
+      <select id="newWeekTypeSelect">
+        <option value="regular">Regular</option>
+        <option value="holiday">Holiday</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-light" id="newWeekCancelBtn">Cancel</button>
+      <button class="btn-primary" id="newWeekCreateBtn">Create Week</button>
     </div>
   </div>
 </div>
@@ -1704,14 +1722,23 @@ document.getElementById("btnApplyWeekType").addEventListener("click", ()=>{
 });
 document.getElementById("btnAddWeek").addEventListener("click", ()=>{
   if(scheduleEditMode) cancelScheduleEdit();
+  document.getElementById("newWeekTypeSelect").value = "regular";
+  document.getElementById("newWeekModalBackdrop").classList.add("show");
+});
+document.getElementById("newWeekCancelBtn").addEventListener("click", ()=>{
+  document.getElementById("newWeekModalBackdrop").classList.remove("show");
+});
+document.getElementById("newWeekCreateBtn").addEventListener("click", ()=>{
+  const chosenType = document.getElementById("newWeekTypeSelect").value;
   const n = state.nextWeekNum++;
   const prevStart = activeWeek().startDate;
   const newStart = addDaysISO(prevStart, 7);
-  const w = makeEmptyWeek("w"+Date.now()+"_"+n, "Week "+n, newStart, state.employees, null);
+  const w = makeEmptyWeek("w"+Date.now()+"_"+n, "Week "+n, newStart, state.employees, null, chosenType);
   state.weeks.push(w);
   state.activeWeekId = w.id;
   markDirty(); renderAll();
-  showToast("New week added — set a Total Hours Budget before generating it.");
+  document.getElementById("newWeekModalBackdrop").classList.remove("show");
+  showToast("New "+(chosenType==="holiday"?"Holiday":"Regular")+" week added — set a Total Hours Budget before generating it.");
 });
 document.getElementById("btnDupWeek").addEventListener("click", ()=>{
   if(scheduleEditMode) cancelScheduleEdit();
