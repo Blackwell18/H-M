@@ -143,9 +143,9 @@
       <h3>Quick start</h3>
       <ol>
         <li><b>Staff Roster</b> — add, edit, or remove employees. Each person has a job title, a weekly target/max, a minimum hours floor, an optional <b>Hours/Day</b>, and a day-by-day availability pattern.</li>
-        <li><b>Store Hours</b> — the store's open/close time for each day of the week. Shifts are never generated outside these hours. Click <b>Apply Store Hours</b> to confirm any changes.</li>
+        <li><b>Store Hours</b> — two separate profiles, <b>Regular</b> and <b>Holiday</b>, each with its own open/close time for every day of the week. Shifts are never generated outside whichever one a week is using. Click <b>Apply Store Hours</b> / <b>Apply Holiday Store Hours</b> to confirm changes to either (see "Regular Hours vs. Holiday Hours" below).</li>
         <li><b>Time-Off Requests</b> — log a request for a specific employee and week; those days are automatically skipped when you generate that week's schedule.</li>
-        <li><b>Schedule</b> — pick or add a week, set its start date (click <b>Apply Date</b> to confirm), enter a <b>Total Hours Budget</b> for that week (click <b>Apply Budget</b> to confirm — required before Generate will run), then click <b>Generate Week</b> to auto-draft shifts. Click any day cell to fine-tune it by hand afterward, or click <b>✎ Edit Schedule</b> to drag-and-drop swap two shifts at once (see "Swapping shifts by drag-and-drop" below). Manually edited or swapped cells are marked with a small ✎ and are never overwritten by Generate.</li>
+        <li><b>Schedule</b> — pick or add a week, set its start date (click <b>Apply Date</b> to confirm), pick that week's <b>Schedule Type</b> (Regular or Holiday, click <b>Apply Schedule Type</b> to confirm), enter a <b>Total Hours Budget</b> for that week (click <b>Apply Budget</b> to confirm — required before Generate will run), then click <b>Generate Week</b> to auto-draft shifts. Click any day cell to fine-tune it by hand afterward, or click <b>✎ Edit Schedule</b> to drag-and-drop swap two shifts at once (see "Swapping shifts by drag-and-drop" below). Manually edited or swapped cells are marked with a small ✎ and are never overwritten by Generate.</li>
         <li><b>Week History</b> — every week you've ever clicked Generate on, kept permanently in the cloud so it's the same list no matter which computer you open this on. Click any row to view that week read-only.</li>
       </ol>
       <p class="hint">Every change anywhere in this app needs a button click to confirm it (Apply Changes, Apply Store Hours, Apply Date, Apply Budget, or a shift's Save button) — nothing applies just from typing or clicking away. Once confirmed, it's saved automatically to this browser; no separate save step.</p>
@@ -156,6 +156,10 @@
       <p>Each week has its own <b>Total Hours Budget</b> — the combined hours for the entire staff that week (e.g. 130). Generate always respects: each employee's own availability, store hours, time-off requests, and their individual Min/Max Hrs — the weekly budget is an <i>additional</i> ceiling on top of all of that, not a replacement for it.</p>
       <p>When the budget isn't enough to cover everyone at their normal individual target, <b>anyone with an Hours/Day value set is filled first</b> — they get scheduled toward their own normal target before anyone else. Whatever's left of the budget then goes to everyone else (no Hours/Day value set): first, every one of them is guaranteed at least their own <b>Min Hrs</b> floor (split fairly across everyone if the budget can't stretch to cover every floor in full, rather than fully funding whoever's earlier on the roster and leaving whoever's later with zero) — then any budget still left over tops people up toward their individual Weekly Target, in roster order. If the budget is tight enough that even everyone's floor can't be fully covered, hours are shared out proportionally rather than concentrated on one part of the list.</p>
       <p>The banner above the schedule grid always shows the running total vs. the budget, and turns red if it's ever over — including from manual edits, which are allowed but flagged rather than blocked.</p>
+      <h3>Regular Hours vs. Holiday Hours</h3>
+      <p>The <b>Store Hours</b> tab holds two independent profiles: <b>Regular Store Hours</b> and <b>Holiday Store Hours</b> — each its own open/close time for every day of the week, edited and confirmed separately (<b>Apply Store Hours</b> / <b>Apply Holiday Store Hours</b>).</p>
+      <p>Every week on the Schedule tab has its own <b>Schedule Type</b> switch — <b>Regular</b> or <b>Holiday</b> — right next to its Total Hours Budget. Set it to Holiday and click <b>Apply Schedule Type</b>, and that whole week (all 7 days) uses the Holiday Store Hours instead of the Regular ones for everything Generate does: clipping availability, picking shift start times, and deciding who can close. Switch it back to Regular at any time the same way. This only changes which hours profile applies that week — every other rule (Min/Max Hrs, the Total Hours Budget, manager coverage, PT minimum shift length, etc.) still works exactly the same.</p>
+      <p class="small">New weeks default to Regular. Duplicating a week carries its Schedule Type over to the copy. Changing a week's Schedule Type doesn't retroactively touch its schedule — click <b>Generate Week</b> again afterward so it actually reflects the new hours.</p>
       <h3>Two more scheduling rules, always on</h3>
       <ul>
         <li><b>Employees with an Hours/Day value work exactly that many hours on every day they're scheduled.</b> Set it per person in the Staff Roster — e.g. 8 for a full-timer, 4 for someone who always works a short shift. Leave it blank for anyone whose shift length should flex to fill their target instead (the old behavior). A day is only ever shortened below that value if the real window that day is smaller (e.g. Sunday's shorter store hours) or the shared Total Hours Budget runs out — it's never stretched longer. If someone's Hours/Day × available days would push them over their own Weekly Target/Max Hrs, Generate schedules them <i>fewer days</i> at the full Hours/Day amount rather than shortening their shifts. Anyone whose availability already limits them to 5 or fewer days just works all of those at their Hours/Day rate (this is how Mohamad and the managers get their pattern — see below). Anyone fully available gets 2 days off chosen for them: managers rotate their 2 days off week to week (see Manager coverage below), and everyone else with an Hours/Day value defaults to Saturday+Sunday off — currently that's just Tatiana, giving her Monday–Friday, 8:00 AM–5:00 PM every week.</li>
@@ -207,10 +211,17 @@
   <!-- STORE HOURS -->
   <section id="storehours">
     <h2>Store Hours</h2>
-    <p class="hint">Used to clip every shift and every "Fully Available" day so nothing gets scheduled outside operating hours.</p>
+    <p class="hint">Two separate profiles — Regular and Holiday. Each week on the Schedule tab picks which one it uses (Schedule Type); shifts are never generated outside whichever is active for that week.</p>
     <div class="card" style="max-width:520px;">
+      <h3 style="margin-top:0;">Regular Store Hours</h3>
       <table id="storeHoursTable"></table>
       <button class="btn-primary btn-sm" id="btnApplyStoreHours" style="margin-top:14px;">Apply Store Hours</button>
+    </div>
+    <div class="card" style="max-width:520px;">
+      <h3 style="margin-top:0;">Holiday Store Hours</h3>
+      <p class="hint" style="margin-top:0;">Used only by weeks whose Schedule Type is set to Holiday (Schedule tab).</p>
+      <table id="holidayStoreHoursTable"></table>
+      <button class="btn-primary btn-sm" id="btnApplyHolidayStoreHours" style="margin-top:14px;">Apply Holiday Store Hours</button>
     </div>
   </section>
 
@@ -245,6 +256,16 @@
         <div style="display:flex; gap:8px; align-items:center;">
           <input type="number" id="weekBudgetInput" min="0" step="0.5" placeholder="e.g. 130" style="width:140px;">
           <button class="btn-primary btn-sm" id="btnApplyBudget">Apply Budget</button>
+        </div>
+      </div>
+      <div>
+        <label for="weekTypeSelect">Schedule Type (this week)</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="weekTypeSelect" style="width:140px;">
+            <option value="regular">Regular</option>
+            <option value="holiday">Holiday</option>
+          </select>
+          <button class="btn-primary btn-sm" id="btnApplyWeekType">Apply Schedule Type</button>
         </div>
       </div>
       <div id="budgetTotalBanner" class="badge" style="font-size:12.5px; padding:6px 12px;"></div>
@@ -507,7 +528,7 @@ function renderHistoryDetail(data){
   const week = data.snapshot.week;
   const emps = data.snapshot.employees;
   document.getElementById("historyDetailTitle").textContent =
-    data.weekLabel + (week.startDate ? " — starting "+week.startDate : "") + " · generated " + new Date(data.generatedAt).toLocaleString();
+    data.weekLabel + (week.startDate ? " — starting "+week.startDate : "") + (week.scheduleType==="holiday" ? " · Holiday Hours" : "") + " · generated " + new Date(data.generatedAt).toLocaleString();
   const tbl = document.getElementById("historyDetailTable");
   let html = "<tr><th class='leftalign'>Name</th><th class='leftalign'>Job Title</th><th>Role</th>"
     + DAY_NAMES.map((d,i)=>`<th>${d}${week.startDate? " "+fmtDate(addDaysISO(week.startDate,i)) : ""}</th>`).join("")
@@ -663,6 +684,10 @@ function buildSeedState(){
     };
   });
   const storeHours = JSON.parse(JSON.stringify(STORE_HOURS_V2));
+  // Holiday Store Hours (added): a second, independent profile of the same shape — defaults to a copy of
+  // the Regular hours so a brand-new app behaves identically until someone actually edits the Holiday
+  // tab, then is left alone (see the holidayStoreHoursInitialized migration flag in ensureEmployeeInAllWeeks).
+  const holidayStoreHours = JSON.parse(JSON.stringify(STORE_HOURS_V2));
   const week1Start = nearestSundayOnOrBefore(new Date().toISOString().slice(0,10));
   const week1 = makeEmptyWeek("w1","Week 1", week1Start, employees);
   return {
@@ -673,15 +698,17 @@ function buildSeedState(){
     employees,
     storeHours,
     storeHoursV2Applied: true,
+    holidayStoreHours,
+    holidayStoreHoursInitialized: true,
     timeOff: [],
     weeks: [week1],
     activeWeekId: "w1"
   };
 }
-function makeEmptyWeek(id,label,startDate,employees,budgetHours){
+function makeEmptyWeek(id,label,startDate,employees,budgetHours,scheduleType){
   const schedule = {}, manual = {};
   employees.forEach(e=>{ schedule[e.uid]=[null,null,null,null,null,null,null]; manual[e.uid]=[false,false,false,false,false,false,false]; });
-  return {id,label,startDate,schedule,manual,budgetHours: (typeof budgetHours==="number" ? budgetHours : null)};
+  return {id,label,startDate,schedule,manual,budgetHours: (typeof budgetHours==="number" ? budgetHours : null), scheduleType: (scheduleType==="holiday" ? "holiday" : "regular")};
 }
 
 /* ===================== STATE ===================== */
@@ -732,23 +759,37 @@ function ensureEmployeeInAllWeeks(){
     state.storeHours = JSON.parse(JSON.stringify(STORE_HOURS_V2));
     state.storeHoursV2Applied = true;
   }
+  // One-time migration: Holiday Store Hours is a new, separate profile — any state saved before this
+  // feature existed gets a copy of its current Regular hours as a starting point (so Holiday behaves
+  // identically to Regular until the store manager actually customizes it), applied once and never again.
+  if(!state.holidayStoreHoursInitialized){
+    state.holidayStoreHours = JSON.parse(JSON.stringify(state.storeHours));
+    state.holidayStoreHoursInitialized = true;
+  }
   state.weeks.forEach(w=>{
     state.employees.forEach(e=>{
       if(!w.schedule[e.uid]) w.schedule[e.uid] = [null,null,null,null,null,null,null];
       if(!w.manual[e.uid]) w.manual[e.uid] = [false,false,false,false,false,false,false];
     });
     if(typeof w.budgetHours !== "number") w.budgetHours = null; // migrate weeks saved before this feature existed
+    if(w.scheduleType !== "regular" && w.scheduleType !== "holiday") w.scheduleType = "regular"; // migrate weeks saved before Holiday Hours existed
   });
 }
 
 function getWeek(id){ return state.weeks.find(w=>w.id===id); }
 function activeWeek(){ return getWeek(state.activeWeekId) || state.weeks[0]; }
 function getEmp(uid){ return state.employees.find(e=>e.uid===uid); }
+// Resolves which Store Hours profile a given week should use — Holiday Store Hours if that week's
+// Schedule Type is set to "holiday" (and a holiday profile actually exists), Regular otherwise. Used
+// everywhere availability/shifts get clipped to store hours so each week genuinely uses its own setting.
+function storeHoursForWeek(week){
+  return (week && week.scheduleType === "holiday" && state.holidayStoreHours) ? state.holidayStoreHours : state.storeHours;
+}
 
 /* ===================== SCHEDULING ALGORITHM ===================== */
-function computeDayWindow(emp, dayIdx, timeOffSet){
+function computeDayWindow(emp, dayIdx, timeOffSet, storeHoursTable){
   if(timeOffSet.has(dayIdx)) return null;
-  const store = state.storeHours[dayIdx];
+  const store = (storeHoursTable || state.storeHours)[dayIdx];
   const openH = hhmmToFloat(store.open), closeH = hhmmToFloat(store.close);
   const avail = emp.availability[dayIdx];
   if(!avail || avail.mode==="off") return null;
@@ -1083,7 +1124,7 @@ function generateWeek(weekId){
   const windowsByEmp = {};
   state.employees.forEach(emp=>{
     const timeOffSet = toByEmp[emp.uid] || new Set();
-    windowsByEmp[emp.uid] = [0,1,2,3,4,5,6].map(d=>computeDayWindow(emp,d,timeOffSet));
+    windowsByEmp[emp.uid] = [0,1,2,3,4,5,6].map(d=>computeDayWindow(emp,d,timeOffSet,storeHoursForWeek(week)));
   });
 
   // Managers get a dedicated coverage-aware pass first (see assignManagerCoverage): Sun-Fri always ends
@@ -1287,7 +1328,7 @@ function generateWeek(weekId){
     const target = closerTargetForDay(d);
     let have = countClosers(week, d);
     if(have >= target) return;
-    const storeCloseH = hhmmToFloat(state.storeHours[d].close);
+    const storeCloseH = hhmmToFloat(storeHoursForWeek(week)[d].close);
     const candidates = flexEmps.filter(emp=>{
       if(week.manual[emp.uid][d]) return false;
       const s = week.schedule[emp.uid][d];
@@ -1533,16 +1574,20 @@ document.getElementById("empSaveBtn").addEventListener("click", ()=>{
 });
 
 /* ===================== RENDER: STORE HOURS ===================== */
-function renderStoreHours(){
-  const tbl = document.getElementById("storeHoursTable");
+function renderStoreHoursTable(tableId, hours){
+  const tbl = document.getElementById(tableId);
   let html = "<tr><th class='leftalign'>Day</th><th>Open</th><th>Close</th></tr>";
   DAY_NAMES_FULL.forEach((d,i)=>{
-    const sh = state.storeHours[i];
+    const sh = hours[i];
     html += `<tr><td class="leftalign"><b>${d}</b></td>
       <td><input type="time" data-day="${i}" data-field="open" value="${sh.open}" style="width:110px;margin:0 auto;"></td>
       <td><input type="time" data-day="${i}" data-field="close" value="${sh.close}" style="width:110px;margin:0 auto;"></td></tr>`;
   });
   tbl.innerHTML = html;
+}
+function renderStoreHours(){
+  renderStoreHoursTable("storeHoursTable", state.storeHours);
+  renderStoreHoursTable("holidayStoreHoursTable", state.holidayStoreHours);
 }
 document.getElementById("btnApplyStoreHours").addEventListener("click", ()=>{
   document.querySelectorAll("#storeHoursTable input").forEach(inp=>{
@@ -1550,7 +1595,15 @@ document.getElementById("btnApplyStoreHours").addEventListener("click", ()=>{
   });
   markDirty();
   renderSchedule();
-  showToast("Store hours applied.");
+  showToast("Regular store hours applied.");
+});
+document.getElementById("btnApplyHolidayStoreHours").addEventListener("click", ()=>{
+  document.querySelectorAll("#holidayStoreHoursTable input").forEach(inp=>{
+    state.holidayStoreHours[inp.dataset.day][inp.dataset.field] = inp.value;
+  });
+  markDirty();
+  renderSchedule();
+  showToast("Holiday store hours applied.");
 });
 
 /* ===================== RENDER: TIME OFF ===================== */
@@ -1612,6 +1665,7 @@ function renderWeekSelector(){
   const week = activeWeek();
   budgetInput.value = (typeof week.budgetHours==="number") ? week.budgetHours : "";
   budgetInput.style.borderColor = (typeof week.budgetHours==="number" && week.budgetHours>0) ? "" : "var(--red)";
+  document.getElementById("weekTypeSelect").value = (week.scheduleType==="holiday") ? "holiday" : "regular";
 }
 document.getElementById("weekSelect").addEventListener("change", (e)=>{
   if(scheduleEditMode) cancelScheduleEdit();
@@ -1639,6 +1693,15 @@ document.getElementById("btnApplyBudget").addEventListener("click", ()=>{
   renderSchedule();
   showToast(activeWeek().budgetHours ? "Total Hours Budget applied." : "Budget cleared.");
 });
+document.getElementById("btnApplyWeekType").addEventListener("click", ()=>{
+  const sel = document.getElementById("weekTypeSelect");
+  activeWeek().scheduleType = (sel.value==="holiday") ? "holiday" : "regular";
+  markDirty();
+  renderSchedule();
+  showToast(activeWeek().scheduleType==="holiday"
+    ? "This week will use Holiday Store Hours — click Generate Week to apply it to the schedule."
+    : "This week will use Regular Store Hours — click Generate Week to apply it to the schedule.");
+});
 document.getElementById("btnAddWeek").addEventListener("click", ()=>{
   if(scheduleEditMode) cancelScheduleEdit();
   const n = state.nextWeekNum++;
@@ -1655,7 +1718,7 @@ document.getElementById("btnDupWeek").addEventListener("click", ()=>{
   const src = activeWeek();
   const n = state.nextWeekNum++;
   const newStart = addDaysISO(src.startDate, 7);
-  const w = makeEmptyWeek("w"+Date.now()+"_"+n, "Week "+n, newStart, state.employees, src.budgetHours);
+  const w = makeEmptyWeek("w"+Date.now()+"_"+n, "Week "+n, newStart, state.employees, src.budgetHours, src.scheduleType);
   // Carried-over shifts start as a non-locked starting point (2026-08-25 change — previously these were
   // force-marked manual, which silently froze the week forever: Generate Week would never touch them
   // again, even after later algorithm updates, which was confusing and looked like Generate was broken.
@@ -1808,7 +1871,7 @@ function validateScheduleSwaps(week, touchedEmpUids, dirtyCells){
       warnings.push(`${emp.name}'s shift on ${DAY_NAMES_FULL[day]} is now only ${durStr}h — shorter than the 3.5h minimum for Part-Time Sales Advisors.`);
     }
     const toSet = timeOffByEmp[uid] || new Set();
-    const win = computeDayWindow(emp, day, toSet);
+    const win = computeDayWindow(emp, day, toSet, storeHoursForWeek(week));
     if(!win){
       warnings.push(`${emp.name} isn't normally available (or has time off) on ${DAY_NAMES_FULL[day]}, but now has a shift there.`);
     } else if(s.start < win.start - 1e-9 || s.end > win.end + 1e-9){
@@ -1970,8 +2033,9 @@ function renderSchedule(){
   renderCoverage(week);
 
   const budgetSuffix = (typeof week.budgetHours==="number") ? (" — Budget: "+totalDisp+" / "+week.budgetHours+" hrs") : "";
+  const typeSuffix = (week.scheduleType==="holiday") ? " — Holiday Hours" : "";
   document.getElementById("printWeekLabel").textContent =
-    week.label+" — "+DAY_NAMES.map((d,i)=>d+" "+fmtDate(addDaysISO(week.startDate,i))).join(" · ")+budgetSuffix;
+    week.label+" — "+DAY_NAMES.map((d,i)=>d+" "+fmtDate(addDaysISO(week.startDate,i))).join(" · ")+budgetSuffix+typeSuffix;
 }
 
 // Checks manager coverage for one day: whether managers' combined shifts cover the store's full open-to-
@@ -1979,7 +2043,7 @@ function renderSchedule(){
 // manager. Used to visibly flag the coverage/closing guarantee from assignManagerCoverage() — including
 // when a manual edit breaks it, since that guarantee only ever applies to auto-generated days.
 function dayManagerCoverage(week, dayIdx){
-  const store = state.storeHours[dayIdx];
+  const store = storeHoursForWeek(week)[dayIdx];
   const openH = hhmmToFloat(store.open), closeH = hhmmToFloat(store.close);
   let maxEnd = -Infinity, anyScheduled = false;
   const mgrIntervals = [];
@@ -2044,8 +2108,8 @@ function openShiftModal(empUid, day){
   document.getElementById("shiftStart").value = s ? floatToHHMM(s.start) : "09:00";
   document.getElementById("shiftEnd").value = s ? floatToHHMM(s.end) : "17:00";
   document.getElementById("shiftBreak").value = (s && s.unpaidBreak) ? s.unpaidBreak : 0;
-  const store = state.storeHours[day];
-  document.getElementById("shiftAvailNote").textContent = `Store hours ${store.open}–${store.close}. Availability doesn't block manual edits.`;
+  const store = storeHoursForWeek(week)[day];
+  document.getElementById("shiftAvailNote").textContent = `Store hours ${store.open}–${store.close}${week.scheduleType==="holiday"?" (Holiday)":""}. Availability doesn't block manual edits.`;
   document.getElementById("shiftModalBackdrop").classList.add("show");
 }
 document.getElementById("shiftCancelBtn").addEventListener("click", ()=>document.getElementById("shiftModalBackdrop").classList.remove("show"));
