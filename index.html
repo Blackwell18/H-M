@@ -176,9 +176,18 @@
       </ul>
       <p class="small">Generate picks the earliest of these that fits the person's actual availability that day. Day cells show the break right in the label, e.g. "8:00 AM–5:00 PM (8h +1h break)". Manually editing one of these cells shows an <b>Unpaid Break</b> field too, so you can add or adjust a break on a manual edit the same way. Mohamad's cells also pick the <i>latest</i>-fitting option on his designated closing days — see below.</p>
       <h3>Manager coverage — always a manager on, always a manager closing</h3>
-      <p>Managers (Joshua, Andrea, Jasmine Davis) don't just pick any shift menu time independently — Generate coordinates the three of them so the store always has manager coverage: <b>Sunday through Friday, exactly 2 managers are on</b> (one opening, one closing), and <b>Saturday has all 3</b> (opener, mid-shift, closer). Managers can and do overlap — that's intentional, not a mistake. Each manager's cell shows their role that day ("Opening" / "Mid-shift" / "Closing") right under the time.</p>
-      <p>Since each manager is capped at 40 hrs/8-hr days = 5 days/week, most weeks this works out to everyone working every Saturday, plus 4 of the other 6 days — so each manager gets exactly 2 days off, always on a Sun–Fri day, never two managers off on the same day, and never on Saturday. Whose 2 days off fall where rotates by week so it's not always the same person missing the same days.</p>
-      <p><b>Alternating weekends off:</b> every single week, one of the 3 managers (Jasmine included, in the same rotation as Joshua and Andrea) gets a genuine Saturday-AND-Sunday off instead of their usual Sun–Fri pair, and whose turn it is rotates week to week — so each manager gets a full weekend off roughly every 3 weeks, comfortably satisfying "at least once a month" for everyone. This means <b>Saturday now has 2 managers on, not 3</b>, every week going forward (not just occasionally), the other two managers' days off that week are kept to Tue/Wed and Thu/Fri specifically so Sunday still always has 2 managers covering it, and Monday ends up with all 3 managers on (a bonus, not a gap).</p>
+      <p><b>Manager coverage rules:</b> at least <b>3 managers on Friday and Saturday</b>, at least <b>2 every other day</b>, and <b>a manager in the building every hour the store is open</b>. Each day's managers are split into an opener (starts right at store open), a closer (ends right at store close), and mid-shifts for anyone else. If the store's hours on a day (holiday hours, for example) don't line up with the normal shift menu, Generate adds a shift starting at open or ending at close so no hour goes uncovered. Each manager's cell shows their role that day ("Opening" / "Mid-shift" / "Closing").</p>
+      <p>Managers work 5 days (40 hrs) a week. Generate fills the hardest days first (Fri, Sat, Sun, then Mon–Thu) and gives everyone's remaining days to whichever days have the fewest managers. This works with any number of managers: anyone added with the position <b>Store Manager</b>, <b>Department Manager</b>, or <b>Temporary Key Holder</b> (Key Holders count as managers for coverage and can open or close) is included automatically.</p>
+      <h3>Positions</h3>
+      <p>When you add or edit an employee, pick their <b>Position</b> from the dropdown. Picking one fills in its standard hours, which you can still change for a one-off exception:</p>
+      <ul>
+        <li><b>Store Manager, Department Manager, Temporary Key Holder</b> — full-time, 8 hrs/day, 40 hrs/week; all count as managers for coverage.</li>
+        <li><b>Full-Time Visual</b> — full-time, 8 hrs/day, 40 hrs/week.</li>
+        <li><b>Full-Time Sales Advisor</b> — full-time, 8 hrs/day, 40 hrs/week, with some closing shifts.</li>
+        <li><b>Part-Time Sales Advisor</b> — 4–7 hr shifts, 15–29.5 hrs/week.</li>
+        <li><b>Part-Time Seasonal</b> — flexible shifts, 15–29.5 hrs/week.</li>
+      </ul>
+      <p><b>Alternating weekends off:</b> every week, managers rotate taking a full Saturday <i>and</i> Sunday off. As many managers as possible get that weekend off while still leaving 3 on Saturday — with 5 managers that's 2 off each weekend, so everyone gets a weekend off every 2–3 weeks. <b>With only 3 managers, 3 on Friday, 3 on Saturday, and 2 every other day isn't possible</b> (that needs 16 manager-days; 3 managers working 5 days give 15). Until the new managers are added, one manager still rotates off each weekend, Friday gets 3, and <b>Saturday gets 2</b> — the Coverage Summary flags Saturday so it's visible.</p>
       <p>Who closes each night follows a deliberate split rather than falling to whoever happens to be scheduled first: <b>Jasmine Davis (Store Manager) closes exactly 1 night a week, and never on a Friday, Saturday, or Sunday</b> — by her own rule she does not close on the weekend under any circumstances, not even if she's the only manager on shift that day (that rare case is reported as a coverage gap rather than breaking her rule). Her other shifts, weekend ones included, are always opening or mid-shift. <b>Joshua and Andrea (Department Managers) split the week's other closing nights between them</b>, balanced night-to-night so it alternates rather than one of them getting stuck with most of the closes, and <b>back-to-back closing nights are avoided whenever there's any alternative</b> — whoever didn't close the night before is always preferred, so the same person closing two nights running only happens when nobody else eligible is on shift that day. The one rule that always wins over all of this: <b>nobody closes more than 2 nights in a row</b> — if the usual pick would make it a 3rd consecutive closing night for someone, the close goes to whichever other manager is on shift that day instead. Over time this also keeps everyone's mix of opening, mid-shift, and closing roles reasonably even, rather than any one manager getting stuck disproportionately with one role.</p>
       <p>The <b>Coverage Summary</b> at the bottom of the Schedule tab has a <b>Manager Coverage</b> row for every day — it shows "✓ Full" plus who's closing, or flags "⚠ Gap" / "✗ None" if staffing, time-off, or a manual edit ever breaks the guarantee, so a problem is always visible rather than silent.</p>
       <h3>Mohamad's closing shifts</h3>
@@ -350,7 +359,8 @@
     <h3 id="empModalTitle">Edit Employee</h3>
     <div class="grid2">
       <div class="field"><label>Full Name</label><input type="text" id="empName"></div>
-      <div class="field"><label>Job Title</label><input type="text" id="empTitle" placeholder="e.g. PT SALES ADVISOR"></div>
+      <div class="field"><label>Position</label><select id="empTitle"></select>
+        <div class="small" id="empPositionNote" style="color:#6b7280;margin-top:3px;"></div></div>
     </div>
     <div class="grid4">
       <div class="field"><label>Type</label>
@@ -1000,43 +1010,87 @@ function pickFlexRequiredWorkDays(emp, availableDays){
 // the coverage guarantee is "best effort given who's actually available", not an absolute promise.
 const MANAGER_OFF_PAIRS = [[0,1],[2,3],[4,5]]; // {Sun,Mon}, {Tue,Wed}, {Thu,Fri}
 const MANAGER_WEEKEND_OFF_PAIR = [6,0]; // {Sat,Sun} — the rotating monthly full-weekend-off pair
+// 2026-11-29: minimum managers on per day (Sun..Sat): 3 on Friday and Saturday, 2 every other day.
+const MANAGER_MIN_BY_DAY = [2,2,2,2,2,3,3];
+// Manager shift menu for one day: the normal FIXED_SHIFT_STARTS menu, plus a shift starting right at store
+// open and one ending right at store close whenever the menu lacks them (e.g. 7 AM-10 PM holiday hours on a
+// Sunday or weeknight), so the opener and closer together always cover every hour the store is open.
+function managerMenuForDay(d, storeHours){
+  const o = hhmmToFloat(storeHours[d].open), c = hhmmToFloat(storeHours[d].close);
+  const latest = c - FIXED_SHIFT_SPAN_HOURS;
+  const set = new Set((FIXED_SHIFT_STARTS[d]||[]).filter(h=> h >= o-1e-9 && h <= latest+1e-9));
+  if(latest >= o-1e-9){ set.add(o); set.add(latest); }
+  return [...set].sort((a,b)=>a-b);
+}
 function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manualUsedByEmp, budgetRemaining){
   if(!managerEmps.length) return budgetRemaining;
-  const offPairForEmp = {};
-  const maxDaysByEmp = {};
+  // 2026-11-29 rewrite of how managers' WORKING DAYS are chosen (who closes/opens is unchanged below).
+  // User rules: at least 3 managers on Friday and Saturday, at least 2 every other day, and a manager in
+  // the building every hour the store is open. Plus the earlier rule: managers rotate full weekends
+  // (Sat+Sun) off, at least once a month each.
+  // The old version hard-coded 3 managers and fixed off-day pairs. With 3 managers x 5 days = 15
+  // manager-days, the new minimums (3+3+2+2+2+2+2 = 16) can't all be met, and two more managers are about
+  // to be added — so this now works for ANY number of managers:
+  //   * Weekend off: each week, (number of managers - 3) of them get Sat+Sun off (so Saturday can still
+  //     have 3), rotating round-robin. With only 3 managers that would be nobody, which would end the
+  //     weekend-off rotation entirely — so with exactly 3, one manager still rotates off each weekend and
+  //     Saturday drops to 2 that week (the old, user-confirmed behavior) until the new managers are added.
+  //     5 managers -> 2 off each weekend -> everyone gets a weekend off every 2-3 weeks.
+  //   * Minimums are filled hardest-day-first (Fri, Sat, Sun, then Mon-Thu), picking whoever has the most
+  //     days left to give; then everyone's remaining days (up to 5 / their 40h cap) go to whichever days
+  //     currently have the fewest managers.
+  //   * A day that still can't reach its minimum (time off, too few managers) shows as a gap in the
+  //     Coverage Summary instead of being hidden.
+  const N = managerEmps.length;
+  const weekendOffCount = N >= 4 ? N - 3 : (N === 3 ? 1 : 0);
+  const weekendOffUids = new Set();
+  for(let j=0; j<weekendOffCount; j++) weekendOffUids.add(managerEmps[((weekIndex*weekendOffCount) + j) % N].uid);
+
+  const daysLeftByEmp = {};
   const daysAssignedByEmp = {};
   const closeCountByEmp = {};
   const lastCloseDay = {};
   const consecCloses = {};
-  // Every 3rd week, one manager (rotating by position so each gets a turn at least monthly) gets a
-  // full Saturday+Sunday off instead of their usual Sun-Fri pair. Only meaningful with exactly 3
-  // managers (the real roster); with any other count this just falls back to the plain weekday rotation.
-  const weekendOffIdx = (managerEmps.length===3) ? (weekIndex % managerEmps.length) : -1;
-  const otherWeekdayPairs = [MANAGER_OFF_PAIRS[1], MANAGER_OFF_PAIRS[2]]; // {Tue,Wed}, {Thu,Fri} — never {Sun,Mon}, so Sunday always keeps 2 managers even on a weekend-off week
-  let otherPos = 0;
-  managerEmps.forEach((emp,i)=>{
-    if(i === weekendOffIdx){
-      offPairForEmp[emp.uid] = MANAGER_WEEKEND_OFF_PAIR;
-    } else if(weekendOffIdx !== -1){
-      offPairForEmp[emp.uid] = otherWeekdayPairs[(otherPos+weekIndex) % otherWeekdayPairs.length];
-      otherPos++;
-    } else {
-      offPairForEmp[emp.uid] = MANAGER_OFF_PAIRS[(i+weekIndex) % MANAGER_OFF_PAIRS.length];
-    }
+  const candidatesByEmpDay = {};
+  const sh = storeHoursForWeek(week);
+  managerEmps.forEach(emp=>{
     const remaining = Math.max(0, emp.cap - manualUsedByEmp[emp.uid]);
-    maxDaysByEmp[emp.uid] = Math.floor(remaining/emp.fixedDailyHours + 1e-9);
+    daysLeftByEmp[emp.uid] = Math.min(5 - week.manual[emp.uid].filter((m,d)=>m && week.schedule[emp.uid][d]).length,
+                                      Math.floor(remaining/emp.fixedDailyHours + 1e-9));
     daysAssignedByEmp[emp.uid] = 0;
     closeCountByEmp[emp.uid] = 0;
     lastCloseDay[emp.uid] = null;
     consecCloses[emp.uid] = 0;
+    candidatesByEmpDay[emp.uid] = [0,1,2,3,4,5,6].map(d=>{
+      const win = windowsByEmp[emp.uid][d];
+      if(!win || week.manual[emp.uid][d]) return [];
+      return managerMenuForDay(d, sh).filter(h=> h >= win.start-1e-9 && h+FIXED_SHIFT_SPAN_HOURS <= win.end+1e-9);
+    });
   });
-
-  function eligibleDay(emp,d){
-    if(week.manual[emp.uid][d]) return false; // manual edits are never touched
-    if(windowsByEmp[emp.uid][d] === null) return false; // unavailable / time off today
-    const pair = offPairForEmp[emp.uid];
-    return !pair.includes(d); // on unless today falls in their current off-pair (which may now be the weekend pair)
+  const canWork = (emp,d) => candidatesByEmpDay[emp.uid][d].length>0 && !(weekendOffUids.has(emp.uid) && (d===0 || d===6));
+  const planned = {}; managerEmps.forEach(e=> planned[e.uid] = new Set());
+  const headcount = [0,1,2,3,4,5,6].map(d=> managerEmps.filter(e=> week.manual[e.uid][d] && week.schedule[e.uid][d]).length);
+  const rot = (emp,d) => (managerEmps.indexOf(emp) + weekIndex + d) % Math.max(1,N);
+  [5,6,0,1,2,3,4].forEach(d=>{
+    while(headcount[d] < MANAGER_MIN_BY_DAY[d]){
+      const pool = managerEmps.filter(e=> canWork(e,d) && !planned[e.uid].has(d) && daysLeftByEmp[e.uid]>0)
+        .sort((a,b)=> (daysLeftByEmp[b.uid]-daysLeftByEmp[a.uid]) || (rot(a,d)-rot(b,d)));
+      if(!pool.length) break;
+      planned[pool[0].uid].add(d); daysLeftByEmp[pool[0].uid]--; headcount[d]++;
+    }
+  });
+  let progress = true;
+  while(progress){
+    progress = false;
+    managerEmps.slice().sort((a,b)=> rot(a,0)-rot(b,0)).forEach(emp=>{
+      if(daysLeftByEmp[emp.uid]<=0) return;
+      const opts = [0,1,2,3,4,5,6].filter(d=> canWork(emp,d) && !planned[emp.uid].has(d))
+        .sort((a,b)=> (headcount[a]-headcount[b]) || (rot(emp,a)-rot(emp,b)));
+      if(!opts.length) return;
+      planned[emp.uid].add(opts[0]); daysLeftByEmp[emp.uid]--; headcount[opts[0]]++; progress = true;
+    });
   }
+  function eligibleDay(emp,d){ return planned[emp.uid].has(d); }
 
   const storeManager = managerEmps.find(e=>/STORE\s*MGR/i.test(e.title));
   const deptManagers = managerEmps.filter(e=>e!==storeManager);
@@ -1054,15 +1108,11 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
   }
 
   [0,1,2,3,4,5,6].forEach(d=>{
-    let working = managerEmps.filter(emp=>eligibleDay(emp,d) && daysAssignedByEmp[emp.uid] < maxDaysByEmp[emp.uid]);
+    let working = managerEmps.filter(emp=>eligibleDay(emp,d));
     if(!working.length) return;
 
-    const menu = FIXED_SHIFT_STARTS[d] || [];
     const candidatesByEmp = {};
-    working.forEach(emp=>{
-      const win = windowsByEmp[emp.uid][d];
-      candidatesByEmp[emp.uid] = menu.filter(startH => startH >= win.start-1e-9 && (startH+FIXED_SHIFT_SPAN_HOURS) <= win.end+1e-9);
-    });
+    working.forEach(emp=>{ candidatesByEmp[emp.uid] = candidatesByEmpDay[emp.uid][d]; });
     working = working.filter(emp=>candidatesByEmp[emp.uid].length);
     if(!working.length) return;
 
@@ -1410,8 +1460,8 @@ function generateWeek(weekId){
   // up with exactly 2 managers on (opener + closer), Saturday with all 3 (opener + mid + closer). This
   // runs before everyone else so managers are filled first out of the shared budget, same priority full-
   // timers have always had.
-  const managerEmps = fixedEmps.filter(e=>/MGR/i.test(e.title));
-  const nonManagerFixedEmps = fixedEmps.filter(e=>!/MGR/i.test(e.title));
+  const managerEmps = fixedEmps.filter(e=>isManagerTitle(e.title)); // managers + Temporary Key Holders
+  const nonManagerFixedEmps = fixedEmps.filter(e=>!isManagerTitle(e.title));
   budgetRemaining = assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manualUsedByEmp, budgetRemaining);
 
   nonManagerFixedEmps.forEach(emp=>{
@@ -1678,7 +1728,7 @@ function esc(s){ return (s||"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;',
 // (and the roster-order budget-filling priority that depends on it) is left untouched.
 function displayRank(e){
   if(/STORE\s*MGR/i.test(e.title)) return 0; // the Store Manager leads the list, ahead of Dept Managers
-  if(/MGR/i.test(e.title)) return 1;
+  if(isManagerTitle(e.title)) return 1;
   if(/VISUAL/i.test(e.title)) return 2;
   if(typeof e.fixedDailyHours==="number" && e.fixedDailyHours>0) return 3;
   return 4;
@@ -1690,6 +1740,7 @@ function sortedForDisplay(employees){
   }).map(x=>x.e);
 }
 function roleInfo(e){
+  if(/KEY\s*HOLDER/i.test(e.title)) return {label:"Key Holder", bg:"#dcfce7", fg:"#166534"};
   if(/MGR/i.test(e.title)) return {label:"Manager", bg:"#dcfce7", fg:"#166534"};
   if(/VISUAL/i.test(e.title)) return {label:"Visual", bg:"#fce7f3", fg:"#9d174d"};
   if(typeof e.fixedDailyHours==="number" && e.fixedDailyHours>0) return {label:"Full-Time", bg:"#dbeafe", fg:"#1e40af"};
@@ -1715,12 +1766,52 @@ function rowColorFor(displayIndex){
 
 /* ---- employee modal ---- */
 let editingEmpUid = null;
+// Positions offered in the Add/Edit Employee dropdown (2026-11-29). The value is the exact job-title text
+// the scheduling rules match on, so don't reword these without updating those rules. Picking a position
+// fills in its standard Type / hours below (still editable for a one-off exception).
+//   isManager: counts toward manager coverage (3 on Fri/Sat, 2 other days, a manager every open hour) and
+//   can open/close as a manager. Temporary Key Holders count as managers, per the user.
+const POSITIONS = [
+  {title:"STORE MGR",        label:"Store Manager",             type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:true,  note:"Full-time, 8 hrs/day, 40 hrs/week. Counts as a manager."},
+  {title:"DEPT MGR",         label:"Department Manager",        type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:true,  note:"Full-time, 8 hrs/day, 40 hrs/week. Counts as a manager."},
+  {title:"TEMP KEY HOLDER",  label:"Temporary Key Holder",      type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:true,  note:"Full-time, 8 hrs/day, 40 hrs/week. Counts as a manager for coverage."},
+  {title:"FT VISUAL",        label:"Full-Time Visual",          type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:false, note:"Full-time, 8 hrs/day, 40 hrs/week."},
+  {title:"FT SALES ADVISOR", label:"Full-Time Sales Advisor",   type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:false, note:"Full-time, 8 hrs/day, 40 hrs/week, with some closing shifts."},
+  {title:"PT SALES ADVISOR", label:"Part-Time Sales Advisor",   type:"PT", minHrs:15, cap:29.5, fixedDailyHours:null, isManager:false, note:"Part-time, 4–7 hr shifts, 15–29.5 hrs/week."},
+  {title:"PT SEASONAL",      label:"Part-Time Seasonal",        type:"PT", minHrs:15, cap:29.5, fixedDailyHours:null, isManager:false, note:"Part-time, flexible shifts, 15–29.5 hrs/week."},
+];
+function isManagerTitle(title){ return /MGR|KEY\s*HOLDER/i.test(title||""); }
+function positionForTitle(title){ return POSITIONS.find(p=>p.title===title); }
+function fillPositionSelect(currentTitle){
+  const sel = document.getElementById("empTitle");
+  let html = POSITIONS.map(p=>`<option value="${esc(p.title)}">${esc(p.label)}</option>`).join("");
+  // An existing employee with an older/custom title (e.g. "FT VISUAL - TRNG") keeps it as its own option.
+  if(currentTitle && !positionForTitle(currentTitle)) html = `<option value="${esc(currentTitle)}">${esc(currentTitle)} (current title)</option>` + html;
+  sel.innerHTML = html;
+  sel.value = currentTitle || "PT SALES ADVISOR";
+  updatePositionNote();
+}
+function updatePositionNote(){
+  const p = positionForTitle(document.getElementById("empTitle").value);
+  document.getElementById("empPositionNote").textContent = p ? p.note : "Custom title — set Type and hours below.";
+}
+function applyPositionDefaults(){
+  const p = positionForTitle(document.getElementById("empTitle").value);
+  updatePositionNote();
+  if(!p) return;
+  document.getElementById("empType").value = p.type;
+  document.getElementById("empCap").value = p.cap;
+  document.getElementById("empMin").value = p.minHrs;
+  document.getElementById("empFixedDaily").value = (typeof p.fixedDailyHours==="number") ? p.fixedDailyHours : "";
+}
+document.addEventListener("change", ev=>{ if(ev.target && ev.target.id==="empTitle") applyPositionDefaults(); });
+
 function openEmpModal(uid){
   editingEmpUid = uid;
-  const e = uid ? getEmp(uid) : {name:"",title:"",type:"PT",cap:29.5,minHrs:15,fixedDailyHours:null,id:"",availability:[{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]}]};
+  const e = uid ? getEmp(uid) : {name:"",title:"PT SALES ADVISOR",type:"PT",cap:29.5,minHrs:15,fixedDailyHours:null,id:"",availability:[{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]},{mode:"off",windows:[]}]};
   document.getElementById("empModalTitle").textContent = uid ? "Edit Employee" : "Add Employee";
   document.getElementById("empName").value = e.name;
-  document.getElementById("empTitle").value = e.title;
+  fillPositionSelect(e.title);
   document.getElementById("empType").value = e.type;
   document.getElementById("empCap").value = e.cap;
   document.getElementById("empMin").value = e.minHrs;
@@ -1803,7 +1894,7 @@ document.getElementById("empSaveBtn").addEventListener("click", ()=>{
   if(!name){ alert("Please enter a name."); return; }
   const data = {
     name,
-    title: document.getElementById("empTitle").value.trim() || "PT SALES ADVISOR",
+    title: document.getElementById("empTitle").value || "PT SALES ADVISOR",
     type: document.getElementById("empType").value,
     cap: parseFloat(document.getElementById("empCap").value)||0,
     minHrs: parseFloat(document.getElementById("empMin").value)||0,
@@ -2105,7 +2196,7 @@ function validateScheduleSwaps(week, touchedEmpUids, dirtyCells){
     } else if(hrs>0 && hrs < emp.minHrs - 1e-9){
       warnings.push(`${emp.name} is now under their Min Hrs (${hrsStr}h vs ${emp.minHrs}h minimum).`);
     }
-    if(/MGR/i.test(emp.title)){
+    if(isManagerTitle(emp.title)){
       const mc = maxConsecutiveCloses(week, uid);
       if(mc>2) warnings.push(`${emp.name} is now closing ${mc} nights in a row (max allowed is 2).`);
     }
@@ -2315,7 +2406,7 @@ function dayManagerCoverage(week, dayIdx){
     if(!s) return;
     anyScheduled = true;
     if(s.end > maxEnd) maxEnd = s.end;
-    if(/MGR/i.test(e.title)) mgrIntervals.push({start:s.start, end:s.end, name:e.name});
+    if(isManagerTitle(e.title)) mgrIntervals.push({start:s.start, end:s.end, name:e.name});
   });
   let closingName = null;
   if(anyScheduled){
@@ -2324,12 +2415,14 @@ function dayManagerCoverage(week, dayIdx){
   }
   mgrIntervals.sort((a,b)=>a.start-b.start);
   let cursor = openH, gap = mgrIntervals.length===0;
+  const gaps = [];
   mgrIntervals.forEach(iv=>{
-    if(iv.start > cursor + 1e-9) gap = true;
+    if(iv.start > cursor + 1e-9){ gap = true; gaps.push(floatTo12h(cursor)+"–"+floatTo12h(iv.start)); }
     cursor = Math.max(cursor, iv.end);
   });
-  if(cursor < closeH - 1e-9) gap = true;
-  return {managerCount: mgrIntervals.length, fullCoverage: mgrIntervals.length>0 && !gap, closingName};
+  if(mgrIntervals.length && cursor < closeH - 1e-9){ gap = true; gaps.push(floatTo12h(cursor)+"–"+floatTo12h(closeH)); }
+  const minNeeded = MANAGER_MIN_BY_DAY[dayIdx];
+  return {managerCount: mgrIntervals.length, minNeeded, gaps, fullCoverage: mgrIntervals.length>0 && !gap && mgrIntervals.length>=minNeeded, closingName};
 }
 
 function renderCoverage(week){
@@ -2350,9 +2443,13 @@ function renderCoverage(week){
     if(cov.managerCount===0){
       mgrCell = `<span style="color:#dc2626;font-weight:700;">✗ None</span>`;
     } else if(cov.fullCoverage && cov.closingName){
-      mgrCell = `<span style="color:#166534;font-weight:700;">✓ Full</span><br><span class="small">closes: ${esc(cov.closingName)}</span>`;
+      mgrCell = `<span style="color:#166534;font-weight:700;">✓ Full</span><br><span class="small">${cov.managerCount} managers · closes: ${esc(cov.closingName)}</span>`;
     } else {
-      mgrCell = `<span style="color:#d97706;font-weight:700;">⚠ Gap</span>${cov.closingName? `<br><span class="small">closes: ${esc(cov.closingName)}</span>` : `<br><span class="small">no manager closing</span>`}`;
+      const notes = [];
+      if(cov.managerCount < cov.minNeeded) notes.push(`only ${cov.managerCount} of ${cov.minNeeded} managers`);
+      if(cov.gaps.length) notes.push(`no manager ${cov.gaps.join(", ")}`);
+      notes.push(cov.closingName ? `closes: ${esc(cov.closingName)}` : `no manager closing`);
+      mgrCell = `<span style="color:#d97706;font-weight:700;">⚠ Gap</span><br><span class="small">${notes.join("<br>")}</span>`;
     }
     mgrRow += `<td>${mgrCell}</td>`;
   });
