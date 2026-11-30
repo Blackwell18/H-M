@@ -151,7 +151,7 @@
       <p class="hint">Every change anywhere in this app needs a button click to confirm it (Apply Changes, Apply Store Hours, Apply Date, Apply Budget, or a shift's Save button) — nothing applies just from typing or clicking away. Once confirmed, it's saved automatically to this browser; no separate save step.</p>
       <h3>Swapping shifts by drag-and-drop</h3>
       <p>Click <b>✎ Edit Schedule (drag to swap)</b> on the Schedule tab to switch two shifts around by hand — handy for trading a day between two managers, or moving someone's shift to a different day. While it's on, drag any day cell (a shift, or an empty OFF day) onto another day cell — for the same person or a different one — and the two swap places. Swapped cells get an amber dashed outline (⇄) so you can see everything you've changed before committing. Drag as many swaps as you want, then either click <b>✓ Apply Changes</b> to commit all of them at once, or <b>✕ Cancel</b> to throw them all away and leave the schedule exactly as it was.</p>
-      <p class="small">Applied swaps are locked the same way any manual edit is (✎), so Generate Week won't overwrite them later. If a swap would break one of the app's scheduling rules — someone goes over their weekly hours, a manager ends up closing 3 nights in a row, a day loses its manager coverage, a Part-Time Sales Advisor's shift ends up shorter than 3.5 hours, or a shift lands outside someone's usual availability/store hours on its new day — the swap still goes through (you're the manager, you may be doing this on purpose), but a warning banner lists exactly what it broke so nothing slips by unnoticed.</p>
+      <p class="small">Applied swaps are locked the same way any manual edit is (✎), so Generate Week won't overwrite them later. If a swap would break one of the app's scheduling rules — someone goes over their weekly hours, a manager ends up closing 3 nights in a row, a day loses its manager coverage, a Part-Time Sales Advisor's shift ends up shorter than 4 hours or longer than 7, or a shift lands outside someone's usual availability/store hours on its new day — the swap still goes through (you're the manager, you may be doing this on purpose), but a warning banner lists exactly what it broke so nothing slips by unnoticed.</p>
       <h3>Total Hours Budget</h3>
       <p>Each week has its own <b>Total Hours Budget</b> — the combined hours for the entire staff that week (e.g. 130). Generate always respects: each employee's own availability, store hours, time-off requests, and their individual Min/Max Hrs — the weekly budget is an <i>additional</i> ceiling on top of all of that, not a replacement for it.</p>
       <p>When the budget isn't enough to cover everyone at their normal individual target, <b>anyone with an Hours/Day value set is filled first</b> — they get scheduled toward their own normal target before anyone else. Whatever's left of the budget then goes to everyone else (no Hours/Day value set): first, every one of them is guaranteed at least their own <b>Min Hrs</b> floor (split fairly across everyone if the budget can't stretch to cover every floor in full, rather than fully funding whoever's earlier on the roster and leaving whoever's later with zero) — then any budget still left over tops people up toward their individual Weekly Target, in roster order. If the budget is tight enough that even everyone's floor can't be fully covered, hours are shared out proportionally rather than concentrated on one part of the list.</p>
@@ -163,13 +163,14 @@
       <h3>Two more scheduling rules, always on</h3>
       <ul>
         <li><b>Employees with an Hours/Day value work exactly that many hours on every day they're scheduled.</b> Set it per person in the Staff Roster — e.g. 8 for a full-timer, 4 for someone who always works a short shift. Leave it blank for anyone whose shift length should flex to fill their target instead (the old behavior). A day is only ever shortened below that value if the real window that day is smaller (e.g. Sunday's shorter store hours) or the shared Total Hours Budget runs out — it's never stretched longer. If someone's Hours/Day × available days would push them over their own Weekly Target/Max Hrs, Generate schedules them <i>fewer days</i> at the full Hours/Day amount rather than shortening their shifts. Anyone whose availability already limits them to 5 or fewer days just works all of those at their Hours/Day rate (this is how Mohamad and the managers get their pattern — see below). Anyone fully available gets 2 days off chosen for them: managers rotate their 2 days off week to week (see Manager coverage below), and everyone else with an Hours/Day value defaults to Saturday+Sunday off — currently that's just Tatiana, giving her Monday–Friday, 8:00 AM–5:00 PM every week.</li>
-        <li><b>Nobody on staff works more than 5 days a week.</b> Everyone gets at least 2 days off, every week — Hours/Day employees per the rule above, and everyone else by capping Generate to their 5 longest-window available days instead of spreading thin across every day they're available. <b>Part-time Sales Advisors never get a shift shorter than 3.5 hours</b> — if the waterfilled share for a day would land under that, Generate either rounds it up to 3.5 (when the day's window and remaining budget allow) or drops that day for them entirely rather than leaving a too-short shift on the schedule.</li>
+        <li><b>Nobody on staff works more than 5 days a week.</b> Everyone gets at least 2 days off, every week — Hours/Day employees per the rule above, and everyone else by capping Generate to their 5 longest-window available days instead of spreading thin across every day they're available. <b>Part-time Sales Advisors always work shifts between 4 and 7 hours</b> (in half-hour steps) — never longer than 7, and if the share for a day would land under 4, Generate either rounds it up to 4 (when the day's window and remaining budget allow) or drops that day for them entirely rather than leaving a too-short shift. Full-timers always work 8.</li>
       </ul>
       <p class="small">Both rules only govern what <b>Generate</b> does automatically. Manual edits can still override them on individual cells if you need an exception — those cells just won't be touched by Generate afterward.</p>
       <h3>Full-timer fixed shift menu (Joshua, Mohamad, Tatiana, Andrea, Jasmine Davis)</h3>
       <p>The 5 employees with Hours/Day set to <b>8</b> aren't started at just any time — Generate only ever picks from a specific menu of start times, and every one of those shifts runs 9 hours start-to-end with a <b>1-hour unpaid lunch break</b> built in, so it's 8 paid hours inside a 9-hour shift:</p>
       <ul>
-        <li><b>Sun:</b> 8:00 AM–5:00 PM or 10:00 AM–7:00 PM only.</li>
+        <li><b>Any day the store opens at 7 AM</b> (e.g. 7 AM–10 PM holiday hours): 7:00 AM–4:00 PM is also an option.</li>
+        <li><b>Sun:</b> 8:00 AM–5:00 PM or 10:00 AM–7:00 PM.</li>
         <li><b>Mon–Thu:</b> 8:00–5:00, 9:00–6:00, 10:00–7:00, 11:00–8:00, or 12:00–9:00.</li>
         <li><b>Fri–Sat:</b> all of the Mon–Thu options, plus 1:00 PM–10:00 PM.</li>
       </ul>
@@ -181,7 +182,15 @@
       <p>Who closes each night follows a deliberate split rather than falling to whoever happens to be scheduled first: <b>Jasmine Davis (Store Manager) closes exactly 1 night a week, and never on a Friday, Saturday, or Sunday</b> — by her own rule she does not close on the weekend under any circumstances, not even if she's the only manager on shift that day (that rare case is reported as a coverage gap rather than breaking her rule). Her other shifts, weekend ones included, are always opening or mid-shift. <b>Joshua and Andrea (Department Managers) split the week's other closing nights between them</b>, balanced night-to-night so it alternates rather than one of them getting stuck with most of the closes, and <b>back-to-back closing nights are avoided whenever there's any alternative</b> — whoever didn't close the night before is always preferred, so the same person closing two nights running only happens when nobody else eligible is on shift that day. The one rule that always wins over all of this: <b>nobody closes more than 2 nights in a row</b> — if the usual pick would make it a 3rd consecutive closing night for someone, the close goes to whichever other manager is on shift that day instead. Over time this also keeps everyone's mix of opening, mid-shift, and closing roles reasonably even, rather than any one manager getting stuck disproportionately with one role.</p>
       <p>The <b>Coverage Summary</b> at the bottom of the Schedule tab has a <b>Manager Coverage</b> row for every day — it shows "✓ Full" plus who's closing, or flags "⚠ Gap" / "✗ None" if staffing, time-off, or a manual edit ever breaks the guarantee, so a problem is always visible rather than silent.</p>
       <h3>Mohamad's closing shifts</h3>
-      <p>As the FT Sales Advisor, Mohamad can work any shift on the menu, but always gets up to 3 closing shifts spread across his week (never back-to-back) rather than being clustered together — his cells show "Closing" the same way a manager's do on those days.</p>
+      <p>As the FT Sales Advisor, Mohamad can work any shift on the menu, but always gets up to 3 closing shifts spread across his week (never back-to-back) rather than being clustered together — his cells show "Closing" the same way a manager's do on those days. His other days alternate between Opening and Mid-shift, so his week is a mix of all three.</p>
+      <h3>Sales Advisors get a mix of opening, mid, and closing shifts</h3>
+      <p>Every part-time / flexible Sales Advisor's shifts are now tagged <b>Opening</b> (starts within the first hour the store is open), <b>Mid-shift</b>, or <b>Closing</b> (ends at store close), and Generate deliberately mixes them so nobody's week is all one type:</p>
+      <ul>
+        <li><b>Closers are spread around.</b> Each night still aims for 3–4 closers Mon–Thu and 6–8 Fri/Sat/Sun (counting the manager and Mohamad), but closes go to whoever has closed the least so far that week, avoiding back-to-back closes — not to whoever is listed first. Closes are first capped at half of each person's working days (e.g. 3 of 5); only if a night is still short of closers can someone take more, and never every one of their days.</li>
+        <li><b>Everything else is split between Opening and Mid-shift</b>, giving each person whichever type they've had less of, and leaning toward whichever type is thinner store-wide that day.</li>
+        <li><b>Availability still wins.</b> Someone who's only available, say, 8 AM–2 PM, or only 5 PM to close, can only work that one shift type — Generate can't vary what their availability doesn't allow. Widening their submitted availability is the fix there.</li>
+      </ul>
+      <p class="small">This only moves <i>when</i> a shift happens within someone's own available window — it never changes which days they work or how many hours. Already-generated weeks need <b>Generate Week</b> clicked again to pick this up.</p>
       <h3>Color-coded roles &amp; list order</h3>
       <p>The Staff Roster and Schedule tables both show a colored <b>Role</b> badge per person — <span style="background:#dcfce7;color:#166534;font-weight:700;padding:1px 7px;border-radius:20px;">Manager</span> <span style="background:#fce7f3;color:#9d174d;font-weight:700;padding:1px 7px;border-radius:20px;">Visual</span> <span style="background:#dbeafe;color:#1e40af;font-weight:700;padding:1px 7px;border-radius:20px;">Full-Time</span> <span style="background:#f3f4f6;color:#4b5563;font-weight:700;padding:1px 7px;border-radius:20px;">Staff</span> — plus a matching colored stripe on the Name cell. Both tables (and the CSV export, and Week History detail view) list Managers first, then Visuals, then other full-timers, then everyone else, so the people running the store are always at the top of the list.</p>
       <h3>Saving your work &amp; using it on another computer</h3>
@@ -670,14 +679,17 @@ const STORE_HOURS_V2 = {
 // hours count as worked toward their cap/budget (see shiftWorkedHours() and s.unpaidBreak).
 const FIXED_SHIFT_SPAN_HOURS = 9;
 const FIXED_SHIFT_BREAK_HOURS = 1;
+// 2026-11-29: a 7:00 AM-4:00 PM option was added to every day, for weeks whose store hours open at 7
+// (the 7 AM-10 PM holiday hours). It only gets used when the week's store hours and the person's
+// availability actually start at 7 — under 8 AM Regular hours it never fits, so nothing changes there.
 const FIXED_SHIFT_STARTS = {
-  0:[8,10],              // Sunday: 8:00-5:00 or 10:00-7:00 only
-  1:[8,9,10,11,12],      // Mon
-  2:[8,9,10,11,12],      // Tue
-  3:[8,9,10,11,12],      // Wed
-  4:[8,9,10,11,12],      // Thu
-  5:[8,9,10,11,12,13],   // Fri — adds the 1:00-10:00 option
-  6:[8,9,10,11,12,13]    // Sat — adds the 1:00-10:00 option
+  0:[7,8,10],              // Sunday: 7:00-4:00, 8:00-5:00 or 10:00-7:00
+  1:[7,8,9,10,11,12],      // Mon
+  2:[7,8,9,10,11,12],      // Tue
+  3:[7,8,9,10,11,12],      // Wed
+  4:[7,8,9,10,11,12],      // Thu
+  5:[7,8,9,10,11,12,13],   // Fri — adds the 1:00-10:00 option
+  6:[7,8,9,10,11,12,13]    // Sat — adds the 1:00-10:00 option
 };
 // Picks a menu start time (for this day of week) whose full 9-hour span fits inside the employee's
 // actual available window that day — the earliest fitting option by default, or the latest fitting
@@ -829,7 +841,8 @@ function computeDayWindow(emp, dayIdx, timeOffSet, storeHoursTable){
 
 // Part-time Sales Advisors (2026-08-25): no shift should ever be shorter than this, so a tiny leftover
 // sliver of budget doesn't turn into a near-pointless 1-hour shift.
-const PT_MIN_SHIFT_HOURS = 3.5;
+const PT_MIN_SHIFT_HOURS = 4; // 2026-11-29: PT Sales Advisor shifts run 4-7 hours (was a 3.5h minimum)
+const PT_MAX_SHIFT_HOURS = 7; // 2026-11-29: ...and never longer than 7 hours (full-timers stay at 8)
 function isPTSalesAdvisor(emp){ return emp.type==="PT" && /SALES ADVISOR/i.test(emp.title); }
 
 // Approximate daily peak-sales windows (2026-10-06), day index 0=Sun..6=Sat, used so flex-employee shift
@@ -867,6 +880,7 @@ function peakOverlapHours(dayIdx, s, e){
 // or is dropped entirely (schedArr[d]=null) rather than leaving a too-short shift. Returns the total
 // hours actually assigned.
 function assignEmployeeWaterfill(emp, week, windows, manualArr, personalCap, minShiftHours, dayTieBreakSeed){
+  const maxShiftHours = isPTSalesAdvisor(emp) ? PT_MAX_SHIFT_HOURS : 8.0;
   minShiftHours = minShiftHours || 0;
   dayTieBreakSeed = dayTieBreakSeed || 0;
   const schedArr = week.schedule[emp.uid];
@@ -884,19 +898,26 @@ function assignEmployeeWaterfill(emp, week, windows, manualArr, personalCap, min
     // systematically starves the same day (Thursday) every single week.
     const maxDaysForFloor = Math.max(1, Math.floor(personalCap/minShiftHours + 1e-9));
     if(activeDays.length > maxDaysForFloor){
-      activeDays = activeDays
+      const sortedDays = activeDays
         .map(d=>({d, dur: windows[d].end - windows[d].start}))
-        .sort((a,b)=> (b.dur-a.dur) || ((((a.d - dayTieBreakSeed) % 7) + 7) % 7) - ((((b.d - dayTieBreakSeed) % 7) + 7) % 7))
-        .slice(0, maxDaysForFloor)
-        .map(x=>x.d);
+        .sort((a,b)=> (b.dur-a.dur) || ((((a.d - dayTieBreakSeed) % 7) + 7) % 7) - ((((b.d - dayTieBreakSeed) % 7) + 7) % 7));
+      // 2026-11-29: with the 7h max, short availability windows (e.g. 5pm-9pm = 4h) can mean the
+      // floor-sized day count can't actually hold the target — add days back until it can.
+      let n = maxDaysForFloor;
+      const capacity = k => sortedDays.slice(0,k).reduce((sum,x)=> sum + Math.min(x.dur, maxShiftHours), 0);
+      while(n < sortedDays.length && capacity(n) < personalCap - 1e-9) n++;
+      activeDays = sortedDays.slice(0, n).map(x=>x.d);
     }
   }
+  // 2026-11-29: fill the shortest windows first, so if a short window (e.g. a 4h evening) can't take an
+  // even share, the leftover rolls onto a longer day instead of being lost (shifts are capped at 7h for PT).
+  activeDays = activeDays.slice().sort((a,b)=> (Math.min(windows[a].end-windows[a].start, maxShiftHours) - Math.min(windows[b].end-windows[b].start, maxShiftHours)) || (a-b));
   let remainingCap = Math.max(0, personalCap);
   let remainingDays = activeDays.length;
   let used = 0;
   activeDays.forEach(d=>{
     const {kind,start,end} = windows[d];
-    const maxFeas = Math.min(end-start, 8.0);
+    const maxFeas = Math.min(end-start, maxShiftHours);
     const target = remainingDays>0 ? remainingCap/remainingDays : 0;
     let take = Math.min(target, maxFeas, remainingCap);
     take = roundHalf(take);
@@ -1176,7 +1197,7 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
 //  2. Nobody on the whole staff works more than 5 days a week (2+ days off). Employees with no
 //     Hours/Day set keep their existing flexible/waterfilled shift lengths, just restricted to at most
 //     their 5 longest-window active days instead of every day they're available. Part-time Sales Advisors
-//     additionally never get a shift shorter than PT_MIN_SHIFT_HOURS (3.5h) — see assignEmployeeWaterfill.
+//     additionally never get a shift shorter than PT_MIN_SHIFT_HOURS (4h) or longer than PT_MAX_SHIFT_HOURS (7h) — see assignEmployeeWaterfill.
 //     Everyone with no Hours/Day set is guaranteed at least their own Min Hrs floor before the budget's
 //     leftover is spent topping anyone up further — see the flexInfo two-pass block below.
 //  3. Managers (title contains "MGR") are covered every day: Sun-Fri has exactly 2 on most days (an
@@ -1193,6 +1214,158 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
 // Managers are filled first out of the week's shared Total Hours Budget, then other fixed-hours employees
 // (in roster order), then everyone else. Manually-edited cells are always left alone, but their hours are
 // subtracted from the shared budget before any auto-fill happens.
+// Shift-type variety for flex/PT Sales Advisors (2026-11-29). User request: "There needs to be a variety
+// of shifts for each [sales] advisor. It can't be all opening, all mid, or all closing shifts."
+//
+// Before this, a flex employee's shift position was decided in two unrelated places: the waterfill put it
+// wherever it best overlapped PEAK_WINDOWS (in practice mostly late-morning, i.e. the same "opening-ish"
+// slot every day), and then a separate closer pass walked the roster IN ROSTER ORDER every night and
+// turned the first few closing-capable people into closers — so whoever sat early in the roster with
+// evening availability closed literally every night they worked, and everyone else never closed at all.
+//
+// This pass replaces both of those decisions for flex staff (it never changes WHICH days someone works or
+// HOW MANY hours a shift is — only where in the day each shift falls):
+//   * Every shift is classified by where it sits in the store day: CLOSING = ends at store close,
+//     OPENING = starts within the first hour the store is open, MID = anything in between. That tag is
+//     shown on every flex shift now ("Opening" / "Mid-shift" / "Closing"), same as managers'.
+//   * Step 1 — closers: each night still aims for the same crew as before (4 Mon-Thu, 8 Fri/Sat/Sun,
+//     counting the manager closer and Mohamad). Days are filled scarcest-first (fewest closing-capable
+//     people), and candidates are ranked by fewest closes so far this week, then not closing the night
+//     before/after (avoid back-to-back closes), then a per-week rotation — instead of roster order.
+//     Nobody gets more than HALF their working days as closes (rounded up: 1 of 2, 2 of 3-4, 3 of 5) in the
+//     first round; only a night still short of target gets a second round allowing up to all-but-one day,
+//     so a closing-capable person can never be "all closing" just because they're available late.
+//   * Step 2 — everything that isn't a close becomes an opening or mid-shift, whichever this person has
+//     had fewer of so far this week (closes count toward that balance too), ties broken toward whichever
+//     type that day has fewer people on store-wide, then a rotation. Mid-shifts are placed where they
+//     best overlap the day's peak hours.
+//   * Honest limit: availability always wins. Someone whose submitted window only fits one shift type
+//     (e.g. 8am-2pm only, or 5pm-close only) will still get that type every day — there's nothing else
+//     their availability allows — and a day can still land under its closer target if not enough people
+//     are available to close (Thursday, historically).
+const FLEX_OPENING_GRACE_HOURS = 1; // a shift starting within this many hours of store open counts as Opening
+function balanceFlexShiftVariety(week, weekIndex, flexEmps, windowsByEmp, finalDaysByUid){
+  const hours = storeHoursForWeek(week);
+  const openH = d => hhmmToFloat(hours[d].open);
+  const closeH = d => hhmmToFloat(hours[d].close);
+  const EPS = 1e-9;
+  const WEEKEND_CLOSE_DAYS = new Set([0,5,6]); // Sun, Fri, Sat — the 3 nights needing the bigger 6-8 crew
+  const closerTargetForDay = d => WEEKEND_CLOSE_DAYS.has(d) ? 8 : 4;
+
+  // Every possible placement of an already-sized shift on one day, grouped by type.
+  function placements(emp, d){
+    const s = week.schedule[emp.uid][d];
+    const win = windowsByEmp[emp.uid][d];
+    if(!s || !win) return null;
+    const dur = s.end - s.start;
+    const o = openH(d), c = closeH(d);
+    const latest = win.end - dur;
+    if(latest < win.start - EPS) return null;
+    const starts = [];
+    for(let t = win.start; t <= latest + EPS; t += 0.5) starts.push(Math.min(t, latest));
+    if(!starts.length || Math.abs(starts[starts.length-1] - latest) > EPS) starts.push(latest);
+    const res = {open:null, mid:null, close:null, dur};
+    const mids = [];
+    starts.forEach(t=>{
+      const e = t + dur;
+      if(e >= c - EPS){ if(res.close===null) res.close = t; }
+      else if(t <= o + FLEX_OPENING_GRACE_HOURS + EPS){ if(res.open===null) res.open = t; }
+      else mids.push(t);
+    });
+    if(mids.length){
+      let best = -1;
+      mids.forEach(t=>{ best = Math.max(best, peakOverlapHours(d, t, t+dur)); });
+      const bestMids = mids.filter(t=> Math.abs(peakOverlapHours(d, t, t+dur) - best) < EPS);
+      res.mid = bestMids[Math.floor(bestMids.length/2)];
+    }
+    return res;
+  }
+
+  const info = flexEmps.map((emp, idx)=>{
+    const days = [0,1,2,3,4,5,6].filter(d=> !week.manual[emp.uid][d] && week.schedule[emp.uid][d]);
+    const opts = {};
+    days.forEach(d=>{ const p = placements(emp, d); if(p) opts[d] = p; });
+    const workDays = [0,1,2,3,4,5,6].filter(d=> week.schedule[emp.uid][d]).length;
+    return {emp, idx, days: days.filter(d=>opts[d]), opts, role:{}, counts:{open:0, mid:0, close:0},
+            workDays, closeCap: Math.max(1, Math.ceil(workDays/2))};
+  });
+  // Manual cells count toward a person's balance/close cap too, so a hand-set close isn't ignored.
+  info.forEach(x=>{
+    [0,1,2,3,4,5,6].forEach(d=>{
+      const s = week.schedule[x.emp.uid][d];
+      if(week.manual[x.emp.uid][d] && s){
+        const r = s.shiftRole || (s.end >= closeH(d)-EPS ? "close" : (s.start <= openH(d)+FLEX_OPENING_GRACE_HOURS+EPS ? "open" : "mid"));
+        x.counts[r]++; x.role[d] = r;
+      }
+    });
+  });
+
+  const nonFlexClosers = d => state.employees.reduce((n,e)=>{
+    if(flexEmps.includes(e)) return n;
+    const s = week.schedule[e.uid][d];
+    return n + ((s && s.shiftRole==="close") ? 1 : 0);
+  }, 0);
+
+  // Step 1: closers, scarcest day first.
+  const closeCandidates = d => info.filter(x=> x.opts[d] && x.opts[d].close!==null && x.role[d]===undefined);
+  const dayOrder = [0,1,2,3,4,5,6].sort((a,b)=>
+    (closeCandidates(a).length - closeCandidates(b).length) || ((a + weekIndex) % 7) - ((b + weekIndex) % 7));
+  // Two rounds: first everyone is held to closing at most half their days; any night still short of its
+  // target then gets a second round where the cap relaxes to "all but one of their days", so a person can
+  // still never be ALL closing, but a thin night isn't left short just to keep the split perfectly even.
+  info.forEach(x=>{ x.closeCapRelaxed = Math.max(x.closeCap, x.workDays - 1); });
+  const fillClosers = (capKey) => dayOrder.forEach(d=>{
+    let have = nonFlexClosers(d) + info.filter(x=> x.role[d]==="close").length;
+    const target = closerTargetForDay(d);
+    if(have >= target) return;
+    const ranked = closeCandidates(d)
+      .filter(x=> x.counts.close < x[capKey])
+      .map(x=>({x, adj: (x.role[d-1]==="close"?1:0) + (x.role[d+1]==="close"?1:0)}))
+      .sort((a,b)=> (a.x.counts.close - b.x.counts.close) || (a.adj - b.adj)
+        || ((a.x.idx + weekIndex + d) % flexEmps.length) - ((b.x.idx + weekIndex + d) % flexEmps.length));
+    for(const {x} of ranked){
+      if(have >= target) break;
+      x.role[d] = "close"; x.counts.close++; have++;
+    }
+  });
+  fillClosers("closeCap");
+  fillClosers("closeCapRelaxed");
+
+  // Step 2: every remaining flex shift becomes Opening or Mid-shift, balancing each person's own mix.
+  const dayTypeCount = [0,1,2,3,4,5,6].map(()=>({open:0, mid:0}));
+  info.forEach(x=>{ Object.keys(x.role).forEach(d=>{ const r = x.role[d]; if(r!=="close") dayTypeCount[d][r]++; }); });
+  info.forEach(x=>{
+    const pending = x.days.filter(d=> x.role[d]===undefined);
+    // Rotate the order days are decided in so the same weekday isn't always this person's "first pick".
+    const rot = (x.idx + weekIndex) % Math.max(1, pending.length);
+    const ordered = pending.slice(rot).concat(pending.slice(0, rot));
+    ordered.forEach(d=>{
+      const o = x.opts[d];
+      const choices = ["open","mid"].filter(r=> o[r]!==null);
+      let r;
+      if(!choices.length){
+        r = o.close!==null ? "close" : null; // window only allows a closing placement
+      } else {
+        choices.sort((a,b)=> (x.counts[a]-x.counts[b]) || (dayTypeCount[d][a]-dayTypeCount[d][b])
+          || (((x.idx + d + weekIndex) % 2) ? (a==="mid"?-1:1) : (a==="open"?-1:1)));
+        r = choices[0];
+      }
+      if(r){ x.role[d] = r; x.counts[r]++; if(r!=="close") dayTypeCount[d][r]++; }
+    });
+  });
+
+  // Apply the chosen placements.
+  info.forEach(x=>{
+    x.days.forEach(d=>{
+      const r = x.role[d];
+      if(!r) return;
+      const s = week.schedule[x.emp.uid][d];
+      const t = x.opts[d][r];
+      s.start = t; s.end = t + x.opts[d].dur; s.shiftRole = r;
+    });
+  });
+}
+
 function generateWeek(weekId){
   const week = getWeek(weekId);
   if(typeof week.budgetHours !== "number" || week.budgetHours <= 0) return; // caller must validate first
@@ -1279,7 +1452,19 @@ function generateWeek(weekId){
       // full 9-hour span (8 worked + 1 unpaid lunch) fits inside the employee's real window. Anyone else
       // with a different Hours/Day value (e.g. a 4-hour fixed PT shift) keeps the old flexible clip.
       if(emp.fixedDailyHours === 8){
-        const menuStart = pickFixedShiftStart(d, {start,end}, wantsClose);
+        // 2026-11-29: Mohamad's non-closing days alternate Opening / Mid-shift instead of always taking the
+        // earliest (opening) slot, so his week is a mix of all three shift types.
+        let menuStart = pickFixedShiftStart(d, {start,end}, wantsClose);
+        let fixedRole = wantsClose ? "close" : null;
+        if(isFTSalesAdvisor && !wantsClose && menuStart !== null){
+          const nonClose = workDays.filter(x=>!closeDaysSet.has(x)).sort((a,b)=>a-b);
+          const wantMid = ((nonClose.indexOf(d) + weekIndex) % 2) === 1;
+          const menu = (FIXED_SHIFT_STARTS[d]||[]).filter(h=> h >= start-1e-9 && h+FIXED_SHIFT_SPAN_HOURS <= end+1e-9);
+          const o = hhmmToFloat(storeHoursForWeek(week)[d].open), c = hhmmToFloat(storeHoursForWeek(week)[d].close);
+          const mids = menu.filter(h=> h > o+FLEX_OPENING_GRACE_HOURS+1e-9 && h+FIXED_SHIFT_SPAN_HOURS < c-1e-9);
+          if(wantMid && mids.length){ menuStart = mids[Math.floor(mids.length/2)]; fixedRole = "mid"; }
+          else fixedRole = (menuStart <= o+FLEX_OPENING_GRACE_HOURS+1e-9) ? "open" : "mid";
+        }
         if(menuStart !== null){
           const worked = FIXED_SHIFT_SPAN_HOURS - FIXED_SHIFT_BREAK_HOURS; // 8
           const take = Math.min(worked, budgetRemaining);
@@ -1287,7 +1472,7 @@ function generateWeek(weekId){
             // If the shared budget can't cover the full 8, shorten from the end of the shift; the start
             // time and the break stay put.
             schedArr[d] = {start:menuStart, end: menuStart+FIXED_SHIFT_BREAK_HOURS+take, unpaidBreak: FIXED_SHIFT_BREAK_HOURS};
-            if(wantsClose) schedArr[d].shiftRole = "close";
+            if(fixedRole) schedArr[d].shiftRole = fixedRole;
             budgetRemaining -= take;
           } else {
             schedArr[d] = null;
@@ -1383,7 +1568,7 @@ function generateWeek(weekId){
     const personalRemaining = Math.max(0, emp.cap - manualUsedByEmp[emp.uid]);
     // Upper bound on what this person's own availability could ever support this week, regardless of
     // budget — so the floor pool never reserves more than someone could actually be scheduled for.
-    const feasibleMax = restrictedWindows.reduce((sum,w)=> w ? sum+Math.min(w.end-w.start,8) : sum, 0);
+    const feasibleMax = restrictedWindows.reduce((sum,w)=> w ? sum+Math.min(w.end-w.start, isPTSalesAdvisor(emp) ? PT_MAX_SHIFT_HOURS : 8) : sum, 0);
     const minTarget = Math.max(0, emp.minHrs - manualUsedByEmp[emp.uid]);
     const minNeeded = Math.min(minTarget, personalRemaining, feasibleMax);
     // Separate from the day-selection coordination above — this just varies which day gets dropped when
@@ -1410,49 +1595,9 @@ function generateWeek(weekId){
     budgetRemaining = Math.max(0, budgetRemaining - used);
   });
 
-  // Closing-shift coverage for flex/PT staff (2026-10-06): besides the one manager who closes every
-  // night (and Mohamad's up to-3 closing shifts), the store wants a visible crew of closers each
-  // night — 3-4 on a normal weeknight (Mon-Thu), 6-8 on Fri/Sat/Sun. Flex employees' shifts have
-  // already been waterfilled to a length and a day by this point; this pass only REPOSITIONS some of
-  // those shifts — same day, same number of hours, only the time of day moves — from the start of the
-  // person's real availability window to the end of it, for however many people are both already
-  // scheduled that day and actually available right up to closing time that day. Someone whose stated
-  // availability genuinely doesn't reach closing (true for a lot of the PT roster some days, per their
-  // real availability data) can't be made a closer no matter what — that's a real staffing limit, not a
-  // bug, and it's why a thin day can still land under target even after this runs. Scoped to flex/PT
-  // staff only — doesn't touch managers (own closing-quota system above), Mohamad (own system above),
-  // or anyone else with a fixed Hours/Day pattern (e.g. Tatiana's explicit Mon-Fri 8-5), since forcing
-  // those would override an existing, deliberate schedule rather than just filling a gap.
-  const WEEKEND_CLOSE_DAYS = new Set([0,5,6]); // Sun, Fri, Sat — the 3 nights needing the bigger 6-8 crew
-  const closerTargetForDay = d => WEEKEND_CLOSE_DAYS.has(d) ? 8 : 4;
-  const countClosers = (wk,day) => state.employees.reduce((n,e)=>{
-    const s = wk.schedule[e.uid][day];
-    return n + ((s && s.shiftRole==="close") ? 1 : 0);
-  }, 0);
-
-  [0,1,2,3,4,5,6].forEach(d=>{
-    const target = closerTargetForDay(d);
-    let have = countClosers(week, d);
-    if(have >= target) return;
-    const storeCloseH = hhmmToFloat(storeHoursForWeek(week)[d].close);
-    const candidates = flexEmps.filter(emp=>{
-      if(week.manual[emp.uid][d]) return false;
-      const s = week.schedule[emp.uid][d];
-      if(!s || s.shiftRole==="close") return false;
-      const win = windowsByEmp[emp.uid][d];
-      return win && win.end >= storeCloseH - 1e-9;
-    });
-    for(const emp of candidates){
-      if(have >= target) break;
-      const s = week.schedule[emp.uid][d];
-      const dur = s.end - s.start;
-      const win = windowsByEmp[emp.uid][d];
-      s.start = win.end - dur;
-      s.end = win.end;
-      s.shiftRole = "close";
-      have++;
-    }
-  });
+  // Shift-type variety for flex/PT staff (2026-11-29) — replaces the old closer-only pass. See
+  // balanceFlexShiftVariety() above generateWeek() for the full rules.
+  balanceFlexShiftVariety(week, weekIndex, flexEmps, windowsByEmp, finalDaysByUid);
 
   markDirty();
 }
@@ -1939,7 +2084,7 @@ function maxConsecutiveCloses(week, empUid){
 }
 
 // Checks the applied swap against every hard rule the app otherwise enforces automatically (weekly
-// hour caps/floors, no more than 2 consecutive manager closes, manager coverage per day, the PT 3.5h
+// hour caps/floors, no more than 2 consecutive manager closes, manager coverage per day, the PT 4-7h
 // minimum shift, and whether a shift still fits the employee's real availability/store hours on its new
 // day). Returns a list of plain-language violation strings — empty if everything still checks out.
 function validateScheduleSwaps(week, touchedEmpUids, dirtyCells){
@@ -1983,7 +2128,10 @@ function validateScheduleSwaps(week, touchedEmpUids, dirtyCells){
     const dur = shiftWorkedHours(s);
     const durStr = dur%1===0 ? dur : dur.toFixed(1);
     if(isPTSalesAdvisor(emp) && dur>0 && dur < PT_MIN_SHIFT_HOURS - 1e-9){
-      warnings.push(`${emp.name}'s shift on ${DAY_NAMES_FULL[day]} is now only ${durStr}h — shorter than the 3.5h minimum for Part-Time Sales Advisors.`);
+      warnings.push(`${emp.name}'s shift on ${DAY_NAMES_FULL[day]} is now only ${durStr}h — shorter than the 4h minimum for Part-Time Sales Advisors.`);
+    }
+    if(isPTSalesAdvisor(emp) && dur > PT_MAX_SHIFT_HOURS + 1e-9){
+      warnings.push(`${emp.name}'s shift on ${DAY_NAMES_FULL[day]} is now ${durStr}h — longer than the 7h maximum for Part-Time Sales Advisors.`);
     }
     const toSet = timeOffByEmp[uid] || new Set();
     const win = computeDayWindow(emp, day, toSet, storeHoursForWeek(week));
