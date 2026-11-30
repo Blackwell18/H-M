@@ -177,11 +177,11 @@
       <p class="small">Generate picks the earliest of these that fits the person's actual availability that day. Day cells show the break right in the label, e.g. "8:00 AM–5:00 PM (8h +1h break)". Manually editing one of these cells shows an <b>Unpaid Break</b> field too, so you can add or adjust a break on a manual edit the same way. Mohamad's cells also pick the <i>latest</i>-fitting option on his designated closing days — see below.</p>
       <h3>Manager coverage — always a manager on, always a manager closing</h3>
       <p><b>Manager coverage rules:</b> at least <b>3 managers on Friday and Saturday</b>, at least <b>2 every other day</b>, and <b>a manager in the building every hour the store is open</b>. Each day's managers are split into an opener (starts right at store open), a closer (ends right at store close), and mid-shifts for anyone else. If the store's hours on a day (holiday hours, for example) don't line up with the normal shift menu, Generate adds a shift starting at open or ending at close so no hour goes uncovered. Each manager's cell shows their role that day ("Opening" / "Mid-shift" / "Closing").</p>
-      <p>Managers work 5 days (40 hrs) a week. Generate fills the hardest days first (Fri, Sat, Sun, then Mon–Thu) and gives everyone's remaining days to whichever days have the fewest managers. This works with any number of managers: anyone added with the position <b>Store Manager</b>, <b>Department Manager</b>, or <b>Temporary Key Holder</b> (Key Holders count as managers for coverage and can open or close) is included automatically.</p>
+      <p>Managers work 5 days (40 hrs) a week. Generate fills the hardest days first (Fri, Sat, Sun, then Mon–Thu) and gives everyone's remaining days to whichever days have the fewest managers. This works with any number of managers: anyone added with the position <b>Store Manager</b>, <b>Department Manager</b>, <b>Supervisor</b>, or <b>Temporary Key Holder</b> (Supervisors and Key Holders count as managers for coverage and can open or close) is included automatically.</p>
       <h3>Positions</h3>
       <p>When you add or edit an employee, pick their <b>Position</b> from the dropdown. Picking one fills in its standard hours, which you can still change for a one-off exception:</p>
       <ul>
-        <li><b>Store Manager, Department Manager, Temporary Key Holder</b> — full-time, 8 hrs/day, 40 hrs/week; all count as managers for coverage.</li>
+        <li><b>Store Manager, Department Manager, Supervisor, Temporary Key Holder</b> — full-time, 8 hrs/day, 40 hrs/week; all count as managers for coverage.</li>
         <li><b>Full-Time Visual</b> — full-time, 8 hrs/day, 40 hrs/week.</li>
         <li><b>Full-Time Sales Advisor</b> — full-time, 8 hrs/day, 40 hrs/week, with some closing shifts.</li>
         <li><b>Part-Time Sales Advisor</b> — 4–7 hr shifts, 15–29.5 hrs/week.</li>
@@ -1741,6 +1741,7 @@ function sortedForDisplay(employees){
 }
 function roleInfo(e){
   if(/KEY\s*HOLDER/i.test(e.title)) return {label:"Key Holder", bg:"#dcfce7", fg:"#166534"};
+  if(/SUPERVISOR/i.test(e.title)) return {label:"Supervisor", bg:"#dcfce7", fg:"#166534"};
   if(/MGR/i.test(e.title)) return {label:"Manager", bg:"#dcfce7", fg:"#166534"};
   if(/VISUAL/i.test(e.title)) return {label:"Visual", bg:"#fce7f3", fg:"#9d174d"};
   if(typeof e.fixedDailyHours==="number" && e.fixedDailyHours>0) return {label:"Full-Time", bg:"#dbeafe", fg:"#1e40af"};
@@ -1774,13 +1775,14 @@ let editingEmpUid = null;
 const POSITIONS = [
   {title:"STORE MGR",        label:"Store Manager",             type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:true,  note:"Full-time, 8 hrs/day, 40 hrs/week. Counts as a manager."},
   {title:"DEPT MGR",         label:"Department Manager",        type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:true,  note:"Full-time, 8 hrs/day, 40 hrs/week. Counts as a manager."},
+  {title:"SUPERVISOR",       label:"Supervisor",                type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:true,  note:"Full-time, 8 hrs/day, 40 hrs/week. Counts as a manager."},
   {title:"TEMP KEY HOLDER",  label:"Temporary Key Holder",      type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:true,  note:"Full-time, 8 hrs/day, 40 hrs/week. Counts as a manager for coverage."},
   {title:"FT VISUAL",        label:"Full-Time Visual",          type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:false, note:"Full-time, 8 hrs/day, 40 hrs/week."},
   {title:"FT SALES ADVISOR", label:"Full-Time Sales Advisor",   type:"FT", minHrs:32, cap:40,   fixedDailyHours:8,    isManager:false, note:"Full-time, 8 hrs/day, 40 hrs/week, with some closing shifts."},
   {title:"PT SALES ADVISOR", label:"Part-Time Sales Advisor",   type:"PT", minHrs:15, cap:29.5, fixedDailyHours:null, isManager:false, note:"Part-time, 4–7 hr shifts, 15–29.5 hrs/week."},
   {title:"PT SEASONAL",      label:"Part-Time Seasonal",        type:"PT", minHrs:15, cap:29.5, fixedDailyHours:null, isManager:false, note:"Part-time, flexible shifts, 15–29.5 hrs/week."},
 ];
-function isManagerTitle(title){ return /MGR|KEY\s*HOLDER/i.test(title||""); }
+function isManagerTitle(title){ return /MGR|SUPERVISOR|KEY\s*HOLDER/i.test(title||""); } // Supervisors count as managers (2026-11-29)
 function positionForTitle(title){ return POSITIONS.find(p=>p.title===title); }
 function fillPositionSelect(currentTitle){
   const sel = document.getElementById("empTitle");
