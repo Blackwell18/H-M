@@ -177,7 +177,7 @@
       <h3>Manager coverage — always a manager on, always a manager closing</h3>
       <p>Managers (Joshua, Andrea, Jasmine Davis) don't just pick any shift menu time independently — Generate coordinates the three of them so the store always has manager coverage: <b>Sunday through Friday, exactly 2 managers are on</b> (one opening, one closing), and <b>Saturday has all 3</b> (opener, mid-shift, closer). Managers can and do overlap — that's intentional, not a mistake. Each manager's cell shows their role that day ("Opening" / "Mid-shift" / "Closing") right under the time.</p>
       <p>Since each manager is capped at 40 hrs/8-hr days = 5 days/week, this works out to everyone working every Saturday, plus 4 of the other 6 days — so each manager gets exactly 2 days off, always on a Sun–Fri day, never two managers off on the same day, and never on Saturday. Whose 2 days off fall where rotates by week so it's not always the same person missing the same days.</p>
-      <p>Who closes each night follows a deliberate split rather than falling to whoever happens to be scheduled first: <b>Jasmine Davis (Store Manager) closes exactly 2 nights a week</b>, and <b>Joshua and Andrea (Department Managers) split the week's other closing nights between them</b>, balanced night-to-night so it alternates rather than one of them getting stuck with most of the closes. The one rule that always wins over that balance: <b>nobody closes more than 2 nights in a row</b> — if the usual pick would make it a 3rd consecutive closing night for someone, the close goes to whichever other manager is on shift that day instead.</p>
+      <p>Who closes each night follows a deliberate split rather than falling to whoever happens to be scheduled first: <b>Jasmine Davis (Store Manager) closes exactly 1 night a week, and never on a Friday, Saturday, or Sunday</b> — by her own rule she does not close on the weekend under any circumstances, not even if she's the only manager on shift that day (that rare case is reported as a coverage gap rather than breaking her rule). Her other shifts, weekend ones included, are always opening or mid-shift. <b>Joshua and Andrea (Department Managers) split the week's other closing nights between them</b>, balanced night-to-night so it alternates rather than one of them getting stuck with most of the closes. The one rule that always wins over that balance: <b>nobody closes more than 2 nights in a row</b> — if the usual pick would make it a 3rd consecutive closing night for someone, the close goes to whichever other manager is on shift that day instead.</p>
       <p>The <b>Coverage Summary</b> at the bottom of the Schedule tab has a <b>Manager Coverage</b> row for every day — it shows "✓ Full" plus who's closing, or flags "⚠ Gap" / "✗ None" if staffing, time-off, or a manual edit ever breaks the guarantee, so a problem is always visible rather than silent.</p>
       <h3>Mohamad's closing shifts</h3>
       <p>As the FT Sales Advisor, Mohamad can work any shift on the menu, but always gets up to 3 closing shifts spread across his week (never back-to-back) rather than being clustered together — his cells show "Closing" the same way a manager's do on those days.</p>
@@ -954,12 +954,15 @@ function pickFlexRequiredWorkDays(emp, availableDays){
 //
 // Who closes which night is deliberately NOT left to incidental array order (that used to make one
 // Dept Manager close every time). Instead:
-//  - The Store Manager (title contains "STORE MGR") closes exactly 2 nights every week — her
-//    chronologically-last 2 working days, so it naturally falls at the tail end of her week.
+//  - The Store Manager (title contains "STORE MGR") closes exactly 1 night every week (changed from 2
+//    on 2026-11-30, per her own rule), and by that same rule NEVER on a Friday, Saturday, or Sunday —
+//    her one close night is always her chronologically-last Monday–Thursday working day. She still
+//    rotates her off-days with the other managers exactly as before; on a weekend day she works, her
+//    shift is always opening or mid-shift, never closing — not even as a last resort if she's the only
+//    manager on shift that day (an honest coverage gap is reported instead; see assignManagerCoverage).
 //  - The Department Managers split the week's remaining closer-slots (whatever's left of the 7 total
-//    after the Store Manager's 2 — typically 5, split roughly evenly like 3/2, alternating who gets the
-//    extra week to week) between them, balanced night-by-night by whoever has closed fewer times so far
-//    that week.
+//    after the Store Manager's 1 — typically 3/3, alternating who gets the extra on a 7-slot week)
+//    between them, balanced night-by-night by whoever has closed fewer times so far that week.
 //  - Nobody ever closes 3 nights in a row: if giving today's close to the manager who's "due" for it
 //    would be their 3rd consecutive closing night, the other available manager takes it instead.
 // Falls back gracefully (fewer/no managers that day) if time-off or availability limits who can work —
@@ -993,11 +996,16 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
   const storeManager = managerEmps.find(e=>/STORE\s*MGR/i.test(e.title));
   const deptManagers = managerEmps.filter(e=>e!==storeManager);
 
-  // Plan the Store Manager's exactly-2 close nights up front: her chronologically-last 2 working days.
+  // The Store Manager's own rule (added 2026-11-30, replaces the earlier "2 closes, often weekend"
+  // behavior): she closes exactly ONCE a week, and by no means on a Friday, Saturday, or Sunday — not
+  // even as a last-resort fallback. Her other shifts (including any weekend day she works) are opening
+  // or mid-shift only. She still rotates her off-days with the other managers exactly as before; this
+  // only changes which of her working days can ever be tagged "close".
+  const STORE_MGR_WEEKEND_DAYS = new Set([0,5,6]); // Sun, Fri, Sat
   const storeMgrCloseDays = new Set();
   if(storeManager){
-    const workDays = [0,1,2,3,4,5,6].filter(d=>eligibleDay(storeManager,d));
-    workDays.slice(-2).forEach(d=>storeMgrCloseDays.add(d));
+    const weekdayWorkDays = [1,2,3,4].filter(d=>eligibleDay(storeManager,d)); // Mon-Thu only
+    if(weekdayWorkDays.length) storeMgrCloseDays.add(weekdayWorkDays[weekdayWorkDays.length-1]);
   }
 
   [0,1,2,3,4,5,6].forEach(d=>{
@@ -1015,13 +1023,27 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
 
     // Decide who closes today. The "no 3 nights in a row" rule always wins over the usual preference
     // order below — if the preferred pick would make it a 3rd consecutive close for them, we fall
-    // through to the next option (which can even mean the Store Manager closing on an "unplanned" day)
-    // before finally allowing the violation as a last resort (only possible if nobody else is on shift).
-    let closer;
+    // through to the next option before finally allowing the violation as a last resort. The Store
+    // Manager's own rule sits above all of this: she is never offered as a closing candidate at all on
+    // a Fri/Sat/Sun, not even as a last resort — see the block above.
+    let closer = null;
+    const assign = {}; // uid -> {start, role}
     if(working.length === 1){
-      closer = working[0]; // sole manager on: they close by default
+      const sole = working[0];
+      if(sole===storeManager && STORE_MGR_WEEKEND_DAYS.has(d)){
+        // She's the only manager on shift this day, but by her own rule she can never be tagged
+        // "close" on a Fri/Sat/Sun — give her an opening-style shift instead. Manager Coverage will
+        // honestly show this day as a gap (no manager closer) rather than violate her rule; this is
+        // only possible if both Dept Managers happen to be off/unavailable the same weekend day she's
+        // scheduled to work, which the normal off-day rotation makes rare.
+        const c = candidatesByEmp[sole.uid];
+        assign[sole.uid] = {start:c[0], role:"open"};
+      } else {
+        closer = sole; // sole manager on, and free to close: they close by default
+      }
     } else {
       const smToday = storeManager && working.find(e=>e.uid===storeManager.uid);
+      const smCanCloseToday = smToday && !STORE_MGR_WEEKEND_DAYS.has(d);
       const deptCandidates = working.filter(e=>deptManagers.includes(e));
       const rankedDept = deptCandidates.slice().sort((a,b)=>{
         const diff = closeCountByEmp[a.uid]-closeCountByEmp[b.uid];
@@ -1029,36 +1051,41 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
         return ((deptManagers.indexOf(a)+weekIndex)%2) - ((deptManagers.indexOf(b)+weekIndex)%2);
       });
       const priority = [];
-      if(smToday && storeMgrCloseDays.has(d)) priority.push(smToday); // her ~2 planned close nights
+      if(smCanCloseToday && storeMgrCloseDays.has(d)) priority.push(smToday); // her one planned close night
       priority.push(...rankedDept); // otherwise alternate the Dept Managers, fewest closes first
-      if(smToday && !priority.includes(smToday)) priority.push(smToday); // last resort: her, off-plan
-      working.forEach(e=>{ if(!priority.includes(e)) priority.push(e); }); // safety net, shouldn't be needed
+      if(smCanCloseToday && !priority.includes(smToday)) priority.push(smToday); // last resort: her, off-plan (still Mon-Thu only)
+      working.forEach(e=>{
+        if(priority.includes(e)) return;
+        if(e===storeManager && STORE_MGR_WEEKEND_DAYS.has(d)) return; // hard rule: never a fallback candidate on Fri/Sat/Sun
+        priority.push(e); // safety net, shouldn't normally be needed
+      });
 
       const noViolation = e => !(lastCloseDay[e.uid]===d-1 && consecCloses[e.uid]>=2);
-      const underCap = e => e!==storeManager || closeCountByEmp[e.uid] < 2; // her 2-close cap
+      const underCap = e => e!==storeManager || closeCountByEmp[e.uid] < 1; // her 1-close-a-week cap
       closer = priority.find(e=>noViolation(e) && underCap(e)) || priority.find(noViolation) || priority[0];
     }
 
-    const others = working.filter(e=>e.uid!==closer.uid);
-    const assign = {}; // uid -> {start, role}
-    const cc = candidatesByEmp[closer.uid];
-    assign[closer.uid] = {start:cc[cc.length-1], role:"close"};
-    if(others.length===1){
-      const oc = candidatesByEmp[others[0].uid];
-      assign[others[0].uid] = {start:oc[0], role:"open"};
-    } else if(others.length>1){
-      // Saturday-style 3-manager day: whoever can start earliest opens, the rest split the middle.
-      // Managers with full availability usually share an identical menu, so this is a tie most weeks —
-      // broken by a week-to-week rotation (rather than always favoring the same array position) so
-      // nobody ends up permanently stuck as "always open, never mid" or vice versa.
-      others.slice().sort((a,b)=>{
-        const diff = candidatesByEmp[a.uid][0]-candidatesByEmp[b.uid][0];
-        if(diff!==0) return diff;
-        return ((managerEmps.indexOf(a)+weekIndex)%others.length) - ((managerEmps.indexOf(b)+weekIndex)%others.length);
-      }).forEach((emp,i)=>{
-        const cands = candidatesByEmp[emp.uid];
-        assign[emp.uid] = {start: i===0 ? cands[0] : cands[Math.floor(cands.length/2)], role: i===0 ? "open" : "mid"};
-      });
+    if(closer){
+      const others = working.filter(e=>e.uid!==closer.uid);
+      const cc = candidatesByEmp[closer.uid];
+      assign[closer.uid] = {start:cc[cc.length-1], role:"close"};
+      if(others.length===1){
+        const oc = candidatesByEmp[others[0].uid];
+        assign[others[0].uid] = {start:oc[0], role:"open"};
+      } else if(others.length>1){
+        // Saturday-style 3-manager day: whoever can start earliest opens, the rest split the middle.
+        // Managers with full availability usually share an identical menu, so this is a tie most weeks —
+        // broken by a week-to-week rotation (rather than always favoring the same array position) so
+        // nobody ends up permanently stuck as "always open, never mid" or vice versa.
+        others.slice().sort((a,b)=>{
+          const diff = candidatesByEmp[a.uid][0]-candidatesByEmp[b.uid][0];
+          if(diff!==0) return diff;
+          return ((managerEmps.indexOf(a)+weekIndex)%others.length) - ((managerEmps.indexOf(b)+weekIndex)%others.length);
+        }).forEach((emp,i)=>{
+          const cands = candidatesByEmp[emp.uid];
+          assign[emp.uid] = {start: i===0 ? cands[0] : cands[Math.floor(cands.length/2)], role: i===0 ? "open" : "mid"};
+        });
+      }
     }
 
     working.forEach(emp=>{
@@ -1100,8 +1127,11 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
 //     leftover is spent topping anyone up further — see the flexInfo two-pass block below.
 //  3. Managers (title contains "MGR") are covered every day: Sun-Fri always has exactly 2 on (an opener
 //     + a closer), Saturday always has all 3 (opener + mid-shift + closer) — see assignManagerCoverage().
-//     There's always a manager closing; the Store Manager closes exactly 2 nights/week and the Department
-//     Managers split the rest, balanced so neither closes 3 nights in a row.
+//     There's usually always a manager closing; the Store Manager closes exactly 1 night/week, always
+//     Mon-Thu (by her own rule, never Fri/Sat/Sun — not even as a last resort), and the Department
+//     Managers split the rest, balanced so neither closes 3 nights in a row. On the rare day nobody can
+//     legally be the closer (only the Store Manager is on, and it's a Fri/Sat/Sun), that day is left with
+//     no manager closer rather than breaking her rule — Manager Coverage reports it as a gap.
 // Managers are filled first out of the week's shared Total Hours Budget, then other fixed-hours employees
 // (in roster order), then everyone else. Manually-edited cells are always left alone, but their hours are
 // subtracted from the shared budget before any auto-fill happens.
