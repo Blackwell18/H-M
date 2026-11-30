@@ -156,6 +156,8 @@
       <p>Each week has its own <b>Total Hours Budget</b> — the combined hours for the entire staff that week (e.g. 130). Generate always respects: each employee's own availability, store hours, time-off requests, and their individual Min/Max Hrs — the weekly budget is an <i>additional</i> ceiling on top of all of that, not a replacement for it.</p>
       <p>When the budget isn't enough to cover everyone at their normal individual target, <b>anyone with an Hours/Day value set is filled first</b> — they get scheduled toward their own normal target before anyone else. Whatever's left of the budget then goes to everyone else (no Hours/Day value set): first, every one of them is guaranteed at least their own <b>Min Hrs</b> floor (split fairly across everyone if the budget can't stretch to cover every floor in full, rather than fully funding whoever's earlier on the roster and leaving whoever's later with zero) — then any budget still left over tops people up toward their individual Weekly Target, in roster order. If the budget is tight enough that even everyone's floor can't be fully covered, hours are shared out proportionally rather than concentrated on one part of the list.</p>
       <p>The banner above the schedule grid always shows the running total vs. the budget, and turns red if it's ever over — including from manual edits, which are allowed but flagged rather than blocked.</p>
+      <h3>Staff hours: 2 hours before open, 1 hour after close</h3>
+      <p>The Store Hours tab keeps the real hours the store is open to customers. Staff, though, come in <b>2 hours before the store opens</b> and stay <b>1 hour after it closes</b>, every day — so if the store is open 8 AM–9 PM, the schedule runs 6 AM–10 PM. Generate builds every schedule on those staff hours: the opening manager starts 2 hours early, the closing manager stays the extra hour, and a manager is on for every staff hour in between. A Sales Advisor's shift counts as <b>Opening</b> if it starts by the time the store opens, and <b>Closing</b> if it runs until 1 hour after close — so someone whose availability ends right at store close can't be a closer. This works the same for Holiday hours.</p>
       <h3>Regular Hours vs. Holiday Hours</h3>
       <p>The <b>Store Hours</b> tab holds two independent profiles: <b>Regular Store Hours</b> and <b>Holiday Store Hours</b> — each its own open/close time for every day of the week, edited and confirmed separately (<b>Apply Store Hours</b> / <b>Apply Holiday Store Hours</b>).</p>
       <p>Every week on the Schedule tab has its own <b>Schedule Type</b> switch — <b>Regular</b> or <b>Holiday</b> — right next to its Total Hours Budget. Set it to Holiday and click <b>Apply Schedule Type</b>, and that whole week (all 7 days) uses the Holiday Store Hours instead of the Regular ones for everything Generate does: clipping availability, picking shift start times, and deciding who can close. Switch it back to Regular at any time the same way. This only changes which hours profile applies that week — every other rule (Min/Max Hrs, the Total Hours Budget, manager coverage, PT minimum shift length, etc.) still works exactly the same.</p>
@@ -193,7 +195,7 @@
       <h3>Mohamad's closing shifts</h3>
       <p>As the FT Sales Advisor, Mohamad can work any shift on the menu, but always gets up to 3 closing shifts spread across his week (never back-to-back) rather than being clustered together — his cells show "Closing" the same way a manager's do on those days. His other days alternate between Opening and Mid-shift, so his week is a mix of all three.</p>
       <h3>Sales Advisors get a mix of opening, mid, and closing shifts</h3>
-      <p>Every part-time / flexible Sales Advisor's shifts are now tagged <b>Opening</b> (starts within the first hour the store is open), <b>Mid-shift</b>, or <b>Closing</b> (ends at store close), and Generate deliberately mixes them so nobody's week is all one type:</p>
+      <p>Every part-time / flexible Sales Advisor's shifts are now tagged <b>Opening</b> (starts by the time the store opens), <b>Mid-shift</b>, or <b>Closing</b> (stays until 1 hour after close), and Generate deliberately mixes them so nobody's week is all one type:</p>
       <ul>
         <li><b>Closers are spread around.</b> Each night still aims for 3–4 closers Mon–Thu and 6–8 Fri/Sat/Sun (counting the manager and Mohamad), but closes go to whoever has closed the least so far that week, avoiding back-to-back closes — not to whoever is listed first. Closes are first capped at half of each person's working days (e.g. 3 of 5); only if a night is still short of closers can someone take more, and never every one of their days.</li>
         <li><b>Everything else is split between Opening and Mid-shift</b>, giving each person whichever type they've had less of, and leaning toward whichever type is thinner store-wide that day.</li>
@@ -826,6 +828,22 @@ function getEmp(uid){ return state.employees.find(e=>e.uid===uid); }
 function storeHoursForWeek(week){
   return (week && week.scheduleType === "holiday" && state.holidayStoreHours) ? state.holidayStoreHours : state.storeHours;
 }
+// Working hours (2026-11-29): the store hours themselves stay as entered, but staff come in 2 hours
+// before the store opens and stay 1 hour after it closes, every day. Everything that BUILDS or CHECKS a
+// schedule (availability clipping, opener/closer times, manager coverage, the swap checker) uses these
+// working hours; the Store Hours tab still shows/saves the real customer-facing hours.
+const PRE_OPEN_HOURS = 2;
+const POST_CLOSE_HOURS = 1;
+function workHoursForWeek(week){
+  const sh = storeHoursForWeek(week);
+  const out = {};
+  for(let d=0; d<7; d++){
+    const o = Math.max(0, hhmmToFloat(sh[d].open) - PRE_OPEN_HOURS);
+    const c = Math.min(24, hhmmToFloat(sh[d].close) + POST_CLOSE_HOURS);
+    out[d] = {open: floatToHHMM(o), close: c>=24 ? "24:00" : floatToHHMM(c)};
+  }
+  return out;
+}
 
 /* ===================== SCHEDULING ALGORITHM ===================== */
 function computeDayWindow(emp, dayIdx, timeOffSet, storeHoursTable){
@@ -1052,7 +1070,7 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
   const lastCloseDay = {};
   const consecCloses = {};
   const candidatesByEmpDay = {};
-  const sh = storeHoursForWeek(week);
+  const sh = workHoursForWeek(week);
   managerEmps.forEach(emp=>{
     const remaining = Math.max(0, emp.cap - manualUsedByEmp[emp.uid]);
     daysLeftByEmp[emp.uid] = Math.min(5 - week.manual[emp.uid].filter((m,d)=>m && week.schedule[emp.uid][d]).length,
@@ -1293,9 +1311,9 @@ function assignManagerCoverage(week, weekIndex, managerEmps, windowsByEmp, manua
 //     (e.g. 8am-2pm only, or 5pm-close only) will still get that type every day — there's nothing else
 //     their availability allows — and a day can still land under its closer target if not enough people
 //     are available to close (Thursday, historically).
-const FLEX_OPENING_GRACE_HOURS = 1; // a shift starting within this many hours of store open counts as Opening
+const FLEX_OPENING_GRACE_HOURS = 2; // measured from staff start (2h before store open): any shift starting by the time the store opens counts as Opening
 function balanceFlexShiftVariety(week, weekIndex, flexEmps, windowsByEmp, finalDaysByUid){
-  const hours = storeHoursForWeek(week);
+  const hours = workHoursForWeek(week);
   const openH = d => hhmmToFloat(hours[d].open);
   const closeH = d => hhmmToFloat(hours[d].close);
   const EPS = 1e-9;
@@ -1453,7 +1471,7 @@ function generateWeek(weekId){
   const windowsByEmp = {};
   state.employees.forEach(emp=>{
     const timeOffSet = toByEmp[emp.uid] || new Set();
-    windowsByEmp[emp.uid] = [0,1,2,3,4,5,6].map(d=>computeDayWindow(emp,d,timeOffSet,storeHoursForWeek(week)));
+    windowsByEmp[emp.uid] = [0,1,2,3,4,5,6].map(d=>computeDayWindow(emp,d,timeOffSet,workHoursForWeek(week)));
   });
 
   // Managers get a dedicated coverage-aware pass first (see assignManagerCoverage): Sun-Fri always ends
@@ -1505,12 +1523,18 @@ function generateWeek(weekId){
         // 2026-11-29: Mohamad's non-closing days alternate Opening / Mid-shift instead of always taking the
         // earliest (opening) slot, so his week is a mix of all three shift types.
         let menuStart = pickFixedShiftStart(d, {start,end}, wantsClose);
+        if(wantsClose){
+          // Closing now means staying until 1 hour after the store closes (staff hours) — use the menu that
+          // includes a shift ending exactly then, when his availability allows it.
+          const closeFits = managerMenuForDay(d, workHoursForWeek(week)).filter(h=> h >= start-1e-9 && h+FIXED_SHIFT_SPAN_HOURS <= end+1e-9);
+          if(closeFits.length) menuStart = closeFits[closeFits.length-1];
+        }
         let fixedRole = wantsClose ? "close" : null;
         if(isFTSalesAdvisor && !wantsClose && menuStart !== null){
           const nonClose = workDays.filter(x=>!closeDaysSet.has(x)).sort((a,b)=>a-b);
           const wantMid = ((nonClose.indexOf(d) + weekIndex) % 2) === 1;
           const menu = (FIXED_SHIFT_STARTS[d]||[]).filter(h=> h >= start-1e-9 && h+FIXED_SHIFT_SPAN_HOURS <= end+1e-9);
-          const o = hhmmToFloat(storeHoursForWeek(week)[d].open), c = hhmmToFloat(storeHoursForWeek(week)[d].close);
+          const o = hhmmToFloat(workHoursForWeek(week)[d].open), c = hhmmToFloat(workHoursForWeek(week)[d].close);
           const mids = menu.filter(h=> h > o+FLEX_OPENING_GRACE_HOURS+1e-9 && h+FIXED_SHIFT_SPAN_HOURS < c-1e-9);
           if(wantMid && mids.length){ menuStart = mids[Math.floor(mids.length/2)]; fixedRole = "mid"; }
           else fixedRole = (menuStart <= o+FLEX_OPENING_GRACE_HOURS+1e-9) ? "open" : "mid";
@@ -2227,7 +2251,7 @@ function validateScheduleSwaps(week, touchedEmpUids, dirtyCells){
       warnings.push(`${emp.name}'s shift on ${DAY_NAMES_FULL[day]} is now ${durStr}h — longer than the 7h maximum for Part-Time Sales Advisors.`);
     }
     const toSet = timeOffByEmp[uid] || new Set();
-    const win = computeDayWindow(emp, day, toSet, storeHoursForWeek(week));
+    const win = computeDayWindow(emp, day, toSet, workHoursForWeek(week));
     if(!win){
       warnings.push(`${emp.name} isn't normally available (or has time off) on ${DAY_NAMES_FULL[day]}, but now has a shift there.`);
     } else if(s.start < win.start - 1e-9 || s.end > win.end + 1e-9){
@@ -2399,7 +2423,7 @@ function renderSchedule(){
 // manager. Used to visibly flag the coverage/closing guarantee from assignManagerCoverage() — including
 // when a manual edit breaks it, since that guarantee only ever applies to auto-generated days.
 function dayManagerCoverage(week, dayIdx){
-  const store = storeHoursForWeek(week)[dayIdx];
+  const store = workHoursForWeek(week)[dayIdx]; // staff hours: 2h before open to 1h after close
   const openH = hhmmToFloat(store.open), closeH = hhmmToFloat(store.close);
   let maxEnd = -Infinity, anyScheduled = false;
   const mgrIntervals = [];
@@ -2470,8 +2494,8 @@ function openShiftModal(empUid, day){
   document.getElementById("shiftStart").value = s ? floatToHHMM(s.start) : "09:00";
   document.getElementById("shiftEnd").value = s ? floatToHHMM(s.end) : "17:00";
   document.getElementById("shiftBreak").value = (s && s.unpaidBreak) ? s.unpaidBreak : 0;
-  const store = storeHoursForWeek(week)[day];
-  document.getElementById("shiftAvailNote").textContent = `Store hours ${store.open}–${store.close}${week.scheduleType==="holiday"?" (Holiday)":""}. Availability doesn't block manual edits.`;
+  const store = storeHoursForWeek(week)[day], work = workHoursForWeek(week)[day];
+  document.getElementById("shiftAvailNote").textContent = `Store hours ${store.open}–${store.close}${week.scheduleType==="holiday"?" (Holiday)":""}; staff hours ${work.open}–${work.close}. Availability doesn't block manual edits.`;
   document.getElementById("shiftModalBackdrop").classList.add("show");
 }
 document.getElementById("shiftCancelBtn").addEventListener("click", ()=>document.getElementById("shiftModalBackdrop").classList.remove("show"));
